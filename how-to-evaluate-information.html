@@ -1,0 +1,709 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>How to Evaluate Information — Judge sources, evidence, and claims with care</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400;1,600&family=DM+Mono:wght@300;400;500&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #07090f;
+  --surface: rgba(255,255,255,0.04);
+  --surface-hover: rgba(255,255,255,0.08);
+  --border: rgba(255,255,255,0.08);
+  --border-bright: rgba(255,255,255,0.18);
+  --text: #e8eaf0;
+  --text-dim: #8892a4;
+  --text-dimmer: #4a5568;
+  --accent1: #7eb5d4;
+  --accent2: #7a9ec8;
+  --accent3: #9488c8;
+  --accent4: #b87e6e;
+  --accent5: #c8a06e;
+  --glow1: rgba(126,181,212,0.14);
+  --glow2: rgba(122,158,200,0.14);
+  --glow3: rgba(148,136,200,0.14);
+  --glow4: rgba(184,126,110,0.14);
+  --glow5: rgba(200,160,110,0.14);
+  --v-strong: #6ec89a;
+  --v-moderate: #c8c06e;
+  --v-weak: #c8886e;
+  --v-unreliable: #c86e6e;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif;font-size:16px;line-height:1.6;overflow-x:hidden}
+#canvas-bg{position:fixed;inset:0;z-index:0;pointer-events:none;opacity:0.5}
+
+/* NAV */
+nav{position:fixed;top:0;left:0;right:0;z-index:100;padding:1.1rem 2rem;background:rgba(7,9,15,0.88);backdrop-filter:blur(14px);border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center}
+.nav-brand{font-family:'DM Mono',monospace;font-size:0.78rem;letter-spacing:0.15em;color:var(--accent1);text-transform:uppercase}
+.nav-links{display:flex;gap:2rem;list-style:none}
+.nav-links a{font-family:'DM Mono',monospace;font-size:0.72rem;letter-spacing:0.1em;color:var(--text-dim);text-decoration:none;text-transform:uppercase;transition:color 0.2s}
+.nav-links a:hover{color:var(--text)}
+.nav-toggle{display:none;background:none;border:none;color:var(--text);font-size:1.25rem;cursor:pointer}
+
+/* STAGE SWITCHER */
+.stage-switcher{position:fixed;top:56px;left:0;right:0;z-index:90;background:rgba(7,9,15,0.92);backdrop-filter:blur(12px);border-bottom:1px solid var(--border);display:flex;overflow-x:auto;scrollbar-width:none;padding:0 1.5rem}
+.stage-switcher::-webkit-scrollbar{display:none}
+.stage-btn{flex-shrink:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0.6rem 1.4rem;gap:0.15rem;border:none;background:transparent;cursor:pointer;border-bottom:2px solid transparent;color:var(--text-dimmer);transition:all 0.22s;min-width:120px}
+.stage-btn:hover{color:var(--text-dim)}
+.stage-btn .sn{font-family:'DM Mono',monospace;font-size:0.58rem;letter-spacing:0.15em;text-transform:uppercase}
+.stage-btn .st{font-family:'Playfair Display',serif;font-size:0.95rem;font-weight:600;line-height:1.1;font-style:italic}
+.stage-btn .sg{font-family:'DM Mono',monospace;font-size:0.54rem;letter-spacing:0.08em;color:var(--text-dimmer)}
+.stage-btn[data-s="1"].active{color:var(--accent1);border-bottom-color:var(--accent1)}
+.stage-btn[data-s="2"].active{color:var(--accent2);border-bottom-color:var(--accent2)}
+.stage-btn[data-s="3"].active{color:var(--accent3);border-bottom-color:var(--accent3)}
+.stage-btn[data-s="4"].active{color:var(--accent4);border-bottom-color:var(--accent4)}
+.stage-btn[data-s="5"].active{color:var(--accent5);border-bottom-color:var(--accent5)}
+
+/* LAYOUT */
+.container{position:relative;z-index:1;max-width:1100px;margin:0 auto;padding:0 2rem}
+section{padding:5.5rem 0;position:relative;z-index:1}
+
+/* HERO */
+.hero{min-height:100vh;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;padding:9rem 0 4rem}
+.hero-eyebrow{font-family:'DM Mono',monospace;font-size:0.72rem;letter-spacing:0.22em;text-transform:uppercase;color:var(--accent1);margin-bottom:1.5rem;opacity:0;animation:fadeUp 0.8s ease 0.2s forwards}
+.hero h1{font-family:'Playfair Display',serif;font-size:clamp(3rem,7vw,5.5rem);font-weight:700;line-height:1.08;letter-spacing:-0.02em;margin-bottom:1.25rem;max-width:18ch;opacity:0;animation:fadeUp 0.9s ease 0.35s forwards}
+.hero h1 em{font-style:italic;color:var(--accent1)}
+.hero-subtitle{font-size:1.05rem;color:var(--text-dim);max-width:50ch;margin-bottom:2rem;font-weight:300;opacity:0;animation:fadeUp 0.9s ease 0.5s forwards}
+.hero-cta{display:flex;gap:1rem;flex-wrap:wrap;opacity:0;animation:fadeUp 0.9s ease 0.65s forwards;margin-bottom:2.5rem}
+.principle-box{opacity:0;animation:fadeUp 0.9s ease 0.8s forwards;background:rgba(255,255,255,0.03);border:1px solid var(--accent1);border-radius:6px;padding:1.5rem 1.75rem;max-width:560px}
+.principle-label{font-family:'DM Mono',monospace;font-size:0.62rem;letter-spacing:0.18em;text-transform:uppercase;color:var(--accent1);margin-bottom:0.65rem}
+.principle-quote{font-family:'Playfair Display',serif;font-size:1.05rem;font-style:italic;line-height:1.65;color:var(--text)}
+
+/* BUTTONS */
+.btn{display:inline-flex;align-items:center;gap:0.5rem;padding:0.75rem 1.75rem;border-radius:3px;font-family:'DM Mono',monospace;font-size:0.78rem;letter-spacing:0.1em;text-decoration:none;cursor:pointer;border:none;transition:all 0.2s}
+.btn-primary{background:var(--accent1);color:var(--bg);font-weight:500}
+.btn-primary:hover{filter:brightness(1.12);transform:translateY(-1px)}
+.btn-ghost{background:transparent;color:var(--text-dim);border:1px solid var(--border-bright)}
+.btn-ghost:hover{color:var(--text);border-color:var(--accent2)}
+
+/* SECTION HEADERS */
+.section-label{font-family:'DM Mono',monospace;font-size:0.7rem;letter-spacing:0.2em;text-transform:uppercase;color:var(--accent1);margin-bottom:0.75rem}
+.section-title{font-family:'Playfair Display',serif;font-size:clamp(2rem,4vw,3rem);font-weight:700;line-height:1.15;margin-bottom:0.75rem}
+.section-intro{color:var(--text-dim);max-width:58ch;font-size:0.95rem;font-weight:300;margin-bottom:3rem;line-height:1.7}
+
+/* SPINE */
+.ascent-wrapper{display:grid;grid-template-columns:60px 1fr;gap:0 2rem;max-width:900px}
+.ascent-spine{display:flex;flex-direction:column;align-items:center}
+.spine-line{width:1px;flex:1;min-height:2rem}
+.spine-line-1{background:linear-gradient(to bottom,transparent,var(--accent1))}
+.spine-line-2{background:linear-gradient(to bottom,var(--accent1),var(--accent2))}
+.spine-line-3{background:linear-gradient(to bottom,var(--accent2),var(--accent3))}
+.spine-line-4{background:linear-gradient(to bottom,var(--accent3),var(--accent4))}
+.spine-line-5{background:linear-gradient(to bottom,var(--accent4),var(--accent5))}
+.spine-line-end{background:linear-gradient(to bottom,var(--accent5),transparent)}
+.spine-node{width:14px;height:14px;border-radius:50%;border:2px solid;background:var(--bg);flex-shrink:0;transition:all 0.3s;cursor:pointer}
+.s1c{--sc:var(--accent1);--sg:var(--glow1)}.s2c{--sc:var(--accent2);--sg:var(--glow2)}
+.s3c{--sc:var(--accent3);--sg:var(--glow3)}.s4c{--sc:var(--accent4);--sg:var(--glow4)}.s5c{--sc:var(--accent5);--sg:var(--glow5)}
+.spine-node{border-color:var(--sc)}.spine-node.lit{background:var(--sc);box-shadow:0 0 12px var(--sc)}
+
+/* STAGE CARDS */
+.stage-item{margin-bottom:3rem}
+.stage-card{background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:2rem 2.25rem;cursor:pointer;transition:all 0.3s;position:relative;overflow:hidden}
+.stage-card::before{content:'';position:absolute;top:0;left:0;width:3px;height:100%;background:var(--sc);opacity:0;transition:opacity 0.3s}
+.stage-card:hover{background:var(--surface-hover);border-color:var(--border-bright);transform:translateX(4px)}
+.stage-card.active{border-color:var(--border-bright);transform:translateX(4px);box-shadow:0 0 30px var(--sg)}
+.stage-card.active::before{opacity:1}
+.stage-header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:0.5rem}
+.stage-num{font-family:'DM Mono',monospace;font-size:0.68rem;letter-spacing:0.15em;color:var(--text-dimmer);text-transform:uppercase}
+.stage-badge{font-family:'DM Mono',monospace;font-size:0.65rem;letter-spacing:0.12em;padding:0.2rem 0.65rem;border-radius:2px;text-transform:uppercase;background:var(--sg);color:var(--sc);border:1px solid var(--sc)}
+.stage-title-el{font-family:'Playfair Display',serif;font-size:1.45rem;font-weight:600;margin-bottom:0.4rem;color:var(--sc)}
+.stage-meta{font-family:'DM Mono',monospace;font-size:0.68rem;color:var(--text-dimmer);margin-bottom:0.75rem;letter-spacing:0.05em}
+.stage-desc{color:var(--text-dim);font-size:0.88rem;line-height:1.6;margin-bottom:0.85rem}
+.stage-tags{display:flex;flex-wrap:wrap;gap:0.35rem}
+.skill-tag{font-family:'DM Mono',monospace;font-size:0.62rem;letter-spacing:0.08em;padding:0.18rem 0.55rem;border-radius:2px;border:1px solid var(--border);color:var(--text-dimmer);text-transform:uppercase}
+.stage-expand{display:none;margin-top:1.5rem;padding-top:1.5rem;border-top:1px solid var(--border)}
+.stage-card.active .stage-expand{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:1rem}
+.expand-item{background:rgba(255,255,255,0.03);border-radius:4px;padding:1rem;border:1px solid var(--border)}
+.expand-item h4{font-family:'DM Mono',monospace;font-size:0.63rem;letter-spacing:0.12em;text-transform:uppercase;color:var(--text-dimmer);margin-bottom:0.45rem}
+.expand-item p{font-size:0.84rem;color:var(--text-dim);line-height:1.5}
+
+/* RED FLAGS */
+.redflag-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:1.1rem}
+.redflag-group{background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:1.5rem}
+.redflag-group-title{font-family:'DM Mono',monospace;font-size:0.6rem;letter-spacing:0.15em;text-transform:uppercase;margin-bottom:0.85rem}
+.redflag-item{display:flex;align-items:flex-start;gap:0.65rem;padding:0.4rem 0;border-bottom:1px solid var(--border)}
+.redflag-item:last-child{border-bottom:none}
+.rf-icon{font-size:0.7rem;flex-shrink:0;margin-top:3px;font-family:'DM Mono',monospace}
+.rf-text{font-size:0.82rem;color:var(--text-dim);line-height:1.5;flex:1}
+.rf-text strong{color:var(--text);font-weight:500;display:block;margin-bottom:0.1rem}
+
+/* CLAIM EVALUATOR */
+.evaluator-grid{display:grid;grid-template-columns:1fr 1fr;gap:1.5rem}
+.evaluator-panel{background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:1.75rem}
+.eval-label{font-family:'DM Mono',monospace;font-size:0.62rem;letter-spacing:0.18em;text-transform:uppercase;color:var(--accent3);margin-bottom:1rem}
+.eval-q-item{display:flex;align-items:flex-start;gap:0.75rem;margin-bottom:0.75rem;font-size:0.85rem;color:var(--text-dim)}
+.eval-q-check{display:flex;gap:0.4rem;margin-left:auto;flex-shrink:0}
+.eval-radio{display:flex;align-items:center;gap:0.25rem;cursor:pointer}
+.eval-radio input{display:none}
+.eval-radio-dot{width:14px;height:14px;border-radius:50%;border:1.5px solid var(--border-bright);display:flex;align-items:center;justify-content:center;transition:all 0.2s;flex-shrink:0}
+.eval-radio.yes input:checked~.eval-radio-dot{background:var(--v-strong);border-color:var(--v-strong)}
+.eval-radio.no input:checked~.eval-radio-dot{background:var(--v-unreliable);border-color:var(--v-unreliable)}
+.eval-radio.partly input:checked~.eval-radio-dot{background:var(--v-moderate);border-color:var(--v-moderate)}
+.eval-radio-dot::after{content:'';width:5px;height:5px;border-radius:50%;background:var(--bg);opacity:0;transition:opacity 0.2s}
+.eval-radio input:checked~.eval-radio-dot::after{opacity:1}
+.eval-radio-lbl{font-family:'DM Mono',monospace;font-size:0.56rem;letter-spacing:0.08em;text-transform:uppercase;color:var(--text-dimmer)}
+.eval-output{grid-column:1/-1}
+.eval-result{background:rgba(255,255,255,0.03);border:1px solid var(--border);border-radius:6px;padding:1.5rem 1.75rem;transition:all 0.4s}
+.eval-result-label{font-family:'DM Mono',monospace;font-size:0.6rem;letter-spacing:0.15em;text-transform:uppercase;margin-bottom:0.5rem}
+.eval-verdict{font-family:'Playfair Display',serif;font-size:1.5rem;font-weight:600;margin-bottom:0.5rem}
+.eval-summary{font-size:0.85rem;color:var(--text-dim);line-height:1.65}
+.eval-score-bar{margin-top:1rem;height:4px;background:var(--border);border-radius:2px;overflow:hidden}
+.eval-score-fill{height:100%;border-radius:2px;transition:width 0.6s ease,background 0.4s}
+.eval-reset{margin-top:1.25rem;font-family:'DM Mono',monospace;font-size:0.65rem;letter-spacing:0.1em;text-transform:uppercase;padding:0.4rem 0.9rem;border:1px solid var(--border);border-radius:2px;background:transparent;color:var(--text-dimmer);cursor:pointer;transition:all 0.2s}
+.eval-reset:hover{border-color:var(--border-bright);color:var(--text-dim)}
+
+/* SOURCE PROFILER */
+.source-types{display:flex;flex-wrap:wrap;gap:0.4rem;margin-bottom:1.75rem}
+.source-type-btn{font-family:'DM Mono',monospace;font-size:0.63rem;letter-spacing:0.1em;text-transform:uppercase;padding:0.4rem 0.9rem;border:1px solid var(--border);border-radius:2px;background:transparent;color:var(--text-dim);cursor:pointer;transition:all 0.2s}
+.source-type-btn:hover{border-color:var(--border-bright);color:var(--text)}
+.source-type-btn.active{background:var(--accent2);border-color:var(--accent2);color:var(--bg)}
+.source-profile{display:none}
+.source-profile.active{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:1rem}
+.source-criterion{background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:1.25rem}
+.sc-name{font-family:'DM Mono',monospace;font-size:0.6rem;letter-spacing:0.12em;text-transform:uppercase;color:var(--text-dimmer);margin-bottom:0.4rem}
+.sc-title{font-family:'Playfair Display',serif;font-size:1rem;font-weight:600;margin-bottom:0.4rem}
+.sc-body{font-size:0.82rem;color:var(--text-dim);line-height:1.55;margin-bottom:0.75rem}
+.sc-verdict{font-family:'DM Mono',monospace;font-size:0.6rem;letter-spacing:0.1em;text-transform:uppercase;padding:0.2rem 0.55rem;border-radius:2px;display:inline-block}
+.sc-verdict.strong{background:rgba(110,200,154,0.12);color:var(--v-strong);border:1px solid var(--v-strong)}
+.sc-verdict.moderate{background:rgba(200,192,110,0.12);color:var(--v-moderate);border:1px solid var(--v-moderate)}
+.sc-verdict.weak{background:rgba(200,136,110,0.12);color:var(--v-weak);border:1px solid var(--v-weak)}
+.sc-verdict.caution{background:rgba(200,110,110,0.12);color:var(--v-unreliable);border:1px solid var(--v-unreliable)}
+
+/* SKILLS */
+.skills-tabs{display:flex;flex-wrap:wrap;gap:0.4rem;margin-bottom:2.5rem}
+.tab-btn{font-family:'DM Mono',monospace;font-size:0.68rem;letter-spacing:0.1em;text-transform:uppercase;padding:0.45rem 1rem;border-radius:3px;border:1px solid var(--border);background:transparent;color:var(--text-dim);cursor:pointer;transition:all 0.2s}
+.tab-btn:hover{border-color:var(--accent1);color:var(--text)}
+.tab-btn.active{background:var(--accent1);color:var(--bg);border-color:var(--accent1);font-weight:500}
+.skill-panel{display:none}.skill-panel.active{display:block}
+.skill-card-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:1.25rem}
+.skill-card{background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:1.5rem;transition:all 0.2s;position:relative;overflow:hidden}
+.skill-card:hover{border-color:var(--border-bright);background:var(--surface-hover)}
+.skill-card::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--sc-card,var(--accent1));opacity:0.5}
+.skill-card svg{width:22px;height:22px;margin-bottom:0.7rem;display:block;opacity:0.6;color:var(--sc-card,var(--accent1))}
+.skill-card-stage{font-family:'DM Mono',monospace;font-size:0.6rem;letter-spacing:0.15em;text-transform:uppercase;margin-bottom:0.3rem}
+.skill-card h3{font-family:'Playfair Display',serif;font-size:1.1rem;margin-bottom:0.45rem;font-weight:600}
+.skill-card p{font-size:0.84rem;color:var(--text-dim);line-height:1.6}
+.skill-progression{display:flex;gap:0.25rem;margin-top:0.75rem}
+.prog-dot{width:6px;height:6px;border-radius:50%;background:var(--border);transition:background 0.3s}
+.prog-dot.on{background:var(--sc-card,var(--accent1))}
+
+/* CHECKLIST */
+.checklist-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:1.5rem}
+.checklist-card{background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:1.75rem}
+.checklist-card h3{font-family:'Playfair Display',serif;font-size:1.2rem;margin-bottom:0.25rem;font-weight:600}
+.checklist-subtitle{font-family:'DM Mono',monospace;font-size:0.63rem;letter-spacing:0.12em;text-transform:uppercase;color:var(--text-dimmer);margin-bottom:1.25rem}
+.checklist-item{display:flex;align-items:flex-start;gap:0.75rem;padding:0.5rem 0;border-bottom:1px solid var(--border);cursor:pointer}
+.checklist-item:last-of-type{border-bottom:none}
+.check-box{width:16px;height:16px;border:1px solid var(--border-bright);border-radius:2px;flex-shrink:0;margin-top:2px;display:flex;align-items:center;justify-content:center;transition:all 0.2s;font-size:0.65rem;color:transparent}
+.checklist-item:hover .check-box{border-color:var(--accent1)}
+.checklist-item.checked .check-box{background:var(--accent1);border-color:var(--accent1);color:var(--bg)}
+.checklist-item.checked .check-text{color:var(--text-dimmer);text-decoration:line-through}
+.check-text{font-size:0.87rem;color:var(--text-dim);line-height:1.5}
+.checklist-progress{margin-top:1rem;display:flex;align-items:center;gap:0.75rem}
+.progress-bar{flex:1;height:3px;background:var(--border);border-radius:2px;overflow:hidden}
+.progress-fill{height:100%;background:var(--accent1);border-radius:2px;transition:width 0.4s ease;width:0%}
+.progress-label{font-family:'DM Mono',monospace;font-size:0.65rem;color:var(--text-dimmer);white-space:nowrap}
+
+/* RUBRIC */
+.rubric-table{width:100%;border-collapse:collapse;font-size:0.85rem}
+.rubric-table th{font-family:'DM Mono',monospace;font-size:0.63rem;letter-spacing:0.12em;text-transform:uppercase;color:var(--text-dimmer);text-align:left;padding:0.75rem 1rem;border-bottom:1px solid var(--border-bright);background:rgba(255,255,255,0.02)}
+.rubric-table td{padding:0.85rem 1rem;border-bottom:1px solid var(--border);color:var(--text-dim);vertical-align:top;line-height:1.5}
+.rubric-table tr:hover td{background:rgba(255,255,255,0.02)}
+.rubric-table td:first-child{font-family:'Playfair Display',serif;font-size:0.95rem;color:var(--text);font-weight:600;white-space:nowrap}
+.rubric-select{display:flex;gap:0.5rem;flex-wrap:wrap;margin-bottom:1.5rem}
+.rubric-btn{font-family:'DM Mono',monospace;font-size:0.65rem;letter-spacing:0.1em;text-transform:uppercase;padding:0.35rem 0.85rem;border-radius:2px;border:1px solid var(--border);background:transparent;color:var(--text-dim);cursor:pointer;transition:all 0.2s}
+.rubric-btn.active{background:var(--accent2);color:var(--bg);border-color:var(--accent2)}
+.rubric-overflow{overflow-x:auto}
+
+/* PHRASES */
+.phrases-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:1.25rem}
+.phrase-group{background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:1.5rem}
+.phrase-group h3{font-family:'DM Mono',monospace;font-size:0.68rem;letter-spacing:0.15em;text-transform:uppercase;color:var(--accent1);margin-bottom:1rem}
+.phrase-item{display:flex;align-items:flex-start;gap:0.75rem;padding:0.45rem 0;border-bottom:1px solid var(--border);cursor:pointer;transition:all 0.2s}
+.phrase-item:last-child{border-bottom:none}
+.phrase-text{font-size:0.87rem;color:var(--text-dim);font-style:italic;line-height:1.5;flex:1}
+.phrase-copy{font-size:0.65rem;opacity:0;color:var(--accent1);transition:opacity 0.2s;flex-shrink:0;font-family:'DM Mono',monospace;letter-spacing:0.05em}
+.phrase-item:hover .phrase-copy{opacity:1}
+.phrase-item:hover .phrase-text{color:var(--text)}
+
+/* TIMER + ACTIVITIES */
+.timer-layout{display:grid;grid-template-columns:auto 1fr;gap:2.5rem;align-items:start}
+.timer-panel{background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:1.75rem;display:flex;flex-direction:column;align-items:center;gap:1rem;width:230px}
+.arc-svg{transform:rotate(-90deg)}
+.arc-bg{fill:none;stroke:var(--border);stroke-width:3}
+.arc-prog{fill:none;stroke:var(--accent1);stroke-width:3;stroke-linecap:round;transition:stroke-dashoffset 1s linear}
+.timer-display{font-family:'DM Mono',monospace;font-size:2.4rem;letter-spacing:0.06em;color:var(--accent1);line-height:1}
+.timer-label-el{font-family:'DM Mono',monospace;font-size:0.58rem;letter-spacing:0.15em;text-transform:uppercase;color:var(--text-dimmer)}
+.timer-presets{display:flex;flex-wrap:wrap;gap:0.4rem;justify-content:center}
+.t-preset{font-family:'DM Mono',monospace;font-size:0.63rem;padding:0.3rem 0.65rem;border:1px solid var(--border);border-radius:2px;background:transparent;color:var(--text-dimmer);cursor:pointer;letter-spacing:0.06em;text-transform:uppercase;transition:all 0.2s}
+.t-preset:hover{border-color:var(--border-bright);color:var(--text-dim)}
+.t-preset.sel{background:var(--accent1);border-color:var(--accent1);color:var(--bg)}
+.timer-btns{display:flex;gap:0.5rem}
+.t-btn{font-family:'DM Mono',monospace;font-size:0.68rem;letter-spacing:0.1em;text-transform:uppercase;padding:0.5rem 1.1rem;border-radius:3px;border:none;cursor:pointer;transition:all 0.2s}
+.t-start{background:var(--accent1);color:var(--bg)}.t-start:hover{filter:brightness(1.12)}
+.t-reset{background:transparent;border:1px solid var(--border);color:var(--text-dimmer)}.t-reset:hover{border-color:var(--border-bright);color:var(--text-dim)}
+.activities-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:1.25rem}
+.activity-card{background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:1.5rem;transition:all 0.25s;cursor:pointer}
+.activity-card:hover{background:var(--surface-hover);border-color:var(--border-bright);transform:translateY(-2px)}
+.activity-type{font-family:'DM Mono',monospace;font-size:0.62rem;letter-spacing:0.15em;text-transform:uppercase;color:var(--accent2);margin-bottom:0.35rem}
+.activity-card h3{font-family:'Playfair Display',serif;font-size:1.05rem;font-weight:600;margin-bottom:0.45rem}
+.activity-card p{font-size:0.84rem;color:var(--text-dim);line-height:1.55;margin-bottom:0.85rem}
+.activity-meta{display:flex;gap:0.5rem;flex-wrap:wrap}
+.activity-tag{font-family:'DM Mono',monospace;font-size:0.58rem;letter-spacing:0.08em;padding:0.15rem 0.5rem;border-radius:2px;border:1px solid var(--border);color:var(--text-dimmer);text-transform:uppercase}
+
+/* MODAL */
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(7,9,15,0.92);z-index:200;align-items:center;justify-content:center;padding:2rem;backdrop-filter:blur(6px)}
+.modal-overlay.open{display:flex}
+.modal{background:#0f1320;border:1px solid var(--border-bright);border-radius:8px;max-width:580px;width:100%;max-height:85vh;overflow-y:auto;padding:2.25rem;position:relative;animation:slideUp 0.28s ease}
+.modal-close{position:absolute;top:1.1rem;right:1.1rem;background:none;border:1px solid var(--border);color:var(--text-dim);width:30px;height:30px;border-radius:50%;cursor:pointer;font-size:0.9rem;display:flex;align-items:center;justify-content:center;transition:all 0.2s}
+.modal-close:hover{border-color:var(--accent5);color:var(--accent5)}
+.modal-eyebrow{font-family:'DM Mono',monospace;font-size:0.63rem;letter-spacing:0.15em;text-transform:uppercase;color:var(--accent2);margin-bottom:0.4rem}
+.modal h2{font-family:'Playfair Display',serif;font-size:1.55rem;margin-bottom:1.25rem}
+.modal-body{color:var(--text-dim);font-size:0.88rem;line-height:1.7}
+.modal-body p{margin-bottom:0.8rem}.modal-body p:last-child{margin:0}
+.modal-body ol,.modal-body ul{margin:0.5rem 0 0.8rem 1.15rem;display:flex;flex-direction:column;gap:0.35rem}
+.modal-body strong{color:var(--text);font-weight:500}
+
+/* TOAST */
+.toast{position:fixed;bottom:1.75rem;right:1.75rem;z-index:300;background:var(--v-strong);color:var(--bg);font-family:'DM Mono',monospace;font-size:0.68rem;letter-spacing:0.08em;padding:0.5rem 1rem;border-radius:3px;opacity:0;transform:translateY(6px);transition:all 0.22s;pointer-events:none}
+.toast.show{opacity:1;transform:translateY(0)}
+
+/* FOOTER */
+footer{border-top:1px solid var(--border);padding:2.5rem 0;text-align:center;position:relative;z-index:1}
+footer p{font-family:'DM Mono',monospace;font-size:0.65rem;letter-spacing:0.1em;color:var(--text-dimmer)}
+.footer-brand{font-family:'Playfair Display',serif;font-size:1.4rem;color:var(--text-dim);margin-bottom:0.4rem;font-style:italic}
+
+/* ANIMATIONS */
+@keyframes fadeUp{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:translateY(0)}}
+@keyframes slideUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+.reveal{opacity:0;transform:translateY(22px);transition:all 0.65s ease}
+.reveal.visible{opacity:1;transform:translateY(0)}
+.rule{border:none;border-top:1px solid var(--border);margin:0}
+
+@media(max-width:768px){.nav-links{display:none}.nav-toggle{display:flex}.nav-links.open{display:flex;position:fixed;top:56px;left:0;right:0;flex-direction:column;gap:0;background:rgba(7,9,15,0.97);border-bottom:1px solid var(--border);padding:1rem 0}.nav-links.open a{padding:0.75rem 2rem;display:block}.timer-layout,.evaluator-grid{grid-template-columns:1fr}.timer-panel{width:100%}.ascent-wrapper{grid-template-columns:32px 1fr;gap:0 1rem}.hero{padding-top:10rem}}
+@media(max-width:580px){.skill-card-grid,.checklist-grid,.phrases-grid,.activities-grid,.redflag-grid{grid-template-columns:1fr}}
+::-webkit-scrollbar{width:5px;height:5px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:var(--border-bright);border-radius:3px}
+</style>
+</head>
+<body>
+<canvas id="canvas-bg"></canvas>
+
+<nav>
+  <div class="nav-brand">Evaluate Information</div>
+  <ul class="nav-links" id="navLinks">
+    <li><a href="#framework">Framework</a></li>
+    <li><a href="#redflags">Red flags</a></li>
+    <li><a href="#evaluator">Evaluator</a></li>
+    <li><a href="#sources">Sources</a></li>
+    <li><a href="#skills">Skills</a></li>
+    <li><a href="#checklist">Checklist</a></li>
+    <li><a href="#phrases">Phrases</a></li>
+    <li><a href="#practice">Practice</a></li>
+  </ul>
+  <button class="nav-toggle" onclick="document.getElementById('navLinks').classList.toggle('open')">☰</button>
+</nav>
+
+<div class="stage-switcher">
+  <button class="stage-btn active" data-s="1" onclick="setStage(1)"><span class="sn">Stage 1</span><span class="st">Truth Seeker</span><span class="sg">Grades 1–4</span></button>
+  <button class="stage-btn" data-s="2" onclick="setStage(2)"><span class="sn">Stage 2</span><span class="st">Source Checker</span><span class="sg">Grades 5–7</span></button>
+  <button class="stage-btn" data-s="3" onclick="setStage(3)"><span class="sn">Stage 3</span><span class="st">Claim Analyst</span><span class="sg">Grades 8–9</span></button>
+  <button class="stage-btn" data-s="4" onclick="setStage(4)"><span class="sn">Stage 4</span><span class="st">Critical Evaluator</span><span class="sg">Grades 10–12</span></button>
+  <button class="stage-btn" data-s="5" onclick="setStage(5)"><span class="sn">Stage 5</span><span class="st">Independent Judge</span><span class="sg">Graduation+</span></button>
+</div>
+
+<main>
+<section class="hero">
+  <div class="container">
+    <div class="hero-eyebrow" id="heroEyebrow">Stage 1 · Truth Seeker · Grades 1–4</div>
+    <h1>How to Evaluate <em>Information</em></h1>
+    <p class="hero-subtitle" id="heroSub">Some things are true. Some are false. Some are in between. Learning to tell the difference is one of the most important skills you can have.</p>
+    <div class="hero-cta">
+      <a href="#framework" class="btn btn-primary">Explore the framework →</a>
+      <a href="#evaluator" class="btn btn-ghost">Claim evaluator</a>
+    </div>
+    <div class="principle-box">
+      <div class="principle-label">The core principle</div>
+      <div class="principle-quote" id="principleQuote">Not all information deserves trust. Before you believe something, ask: who is saying this, why are they saying it, and what is their evidence?</div>
+    </div>
+  </div>
+</section>
+
+<hr class="rule">
+
+<section id="framework">
+  <div class="container">
+    <div class="reveal"><div class="section-label">The Framework</div><h2 class="section-title">Five stages of judgement</h2><p class="section-intro" id="frameworkIntro">Evaluating information is a skill that deepens over a lifetime. The same questions — who, why, how do they know — become more powerful as your ability to apply them develops.</p></div>
+    <div class="ascent-wrapper reveal">
+      <div class="ascent-spine">
+        <div class="spine-line spine-line-1" style="height:2rem"></div>
+        <div class="spine-node s1c" id="sn0" onclick="toggleCard(0)"></div>
+        <div class="spine-line spine-line-2"></div>
+        <div class="spine-node s2c" id="sn1" onclick="toggleCard(1)"></div>
+        <div class="spine-line spine-line-3"></div>
+        <div class="spine-node s3c" id="sn2" onclick="toggleCard(2)"></div>
+        <div class="spine-line spine-line-4"></div>
+        <div class="spine-node s4c" id="sn3" onclick="toggleCard(3)"></div>
+        <div class="spine-line spine-line-5"></div>
+        <div class="spine-node s5c" id="sn4" onclick="toggleCard(4)"></div>
+        <div class="spine-line spine-line-end" style="height:2rem"></div>
+      </div>
+      <div id="stageCardList"></div>
+    </div>
+  </div>
+</section>
+
+<hr class="rule">
+
+<section id="redflags" style="background:rgba(200,110,110,0.04)">
+  <div class="container">
+    <div class="reveal"><div class="section-label">Warning Signs</div><h2 class="section-title">Red flags in information</h2><p class="section-intro" id="rfIntro">These patterns signal weak, biased, or misleading information. They are not proof of error — but they are reasons to look more carefully.</p></div>
+    <div class="redflag-grid reveal" id="redflagGrid"></div>
+  </div>
+</section>
+
+<hr class="rule">
+
+<section id="evaluator" style="background:rgba(255,255,255,0.012)">
+  <div class="container">
+    <div class="reveal"><div class="section-label">Interactive Tool</div><h2 class="section-title">Claim evaluator</h2><p class="section-intro">Apply evaluation criteria to any claim. Answer each question, then read your verdict.</p></div>
+    <div class="evaluator-grid reveal">
+      <div class="evaluator-panel"><div class="eval-label">Source criteria</div><div id="evalSourceQ"></div></div>
+      <div class="evaluator-panel"><div class="eval-label">Evidence criteria</div><div id="evalEvidenceQ"></div></div>
+      <div class="eval-output">
+        <div class="eval-result" id="evalResult">
+          <div class="eval-result-label" id="evalResultLabel">Verdict</div>
+          <div class="eval-verdict" id="evalVerdict">Answer the questions above.</div>
+          <div class="eval-summary" id="evalSummary">Work through the source and evidence criteria. Your verdict will appear here.</div>
+          <div class="eval-score-bar"><div class="eval-score-fill" id="evalScoreFill" style="width:0%;background:var(--border)"></div></div>
+          <button class="eval-reset" onclick="resetEvaluator()">Reset evaluator</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<hr class="rule">
+
+<section id="sources">
+  <div class="container">
+    <div class="reveal"><div class="section-label">Source Profiler</div><h2 class="section-title">Know your source</h2><p class="section-intro">Different source types have different strengths and limitations. Select a source type to see how to evaluate it.</p></div>
+    <div class="source-types reveal" id="sourceTypeBar"></div>
+    <div id="sourceProfiles" class="reveal"></div>
+  </div>
+</section>
+
+<hr class="rule">
+
+<section id="skills" style="background:rgba(255,255,255,0.012)">
+  <div class="container">
+    <div class="reveal"><div class="section-label">Core Skills</div><h2 class="section-title">Eight disciplines</h2><p class="section-intro">Each discipline is practised at every stage. Select one to see how the demands develop.</p></div>
+    <div class="skills-tabs reveal" id="skillTabs">
+      <button class="tab-btn active" onclick="switchSkill('credibility',this)">Source credibility</button>
+      <button class="tab-btn" onclick="switchSkill('evidence',this)">Evidence quality</button>
+      <button class="tab-btn" onclick="switchSkill('bias',this)">Bias &amp; perspective</button>
+      <button class="tab-btn" onclick="switchSkill('factopinion',this)">Fact vs opinion</button>
+      <button class="tab-btn" onclick="switchSkill('verification',this)">Verification</button>
+      <button class="tab-btn" onclick="switchSkill('logic',this)">Logic &amp; reasoning</button>
+      <button class="tab-btn" onclick="switchSkill('misinfo',this)">Misinformation</button>
+      <button class="tab-btn" onclick="switchSkill('humility',this)">Intellectual humility</button>
+    </div>
+    <div id="skillPanels" class="reveal"></div>
+  </div>
+</section>
+
+<hr class="rule">
+
+<section id="checklist">
+  <div class="container">
+    <div class="reveal"><div class="section-label">Self-Assessment</div><h2 class="section-title">Before you share or cite</h2><p class="section-intro" id="clSub">Use this before you use, cite, or share any piece of information.</p></div>
+    <div class="checklist-grid reveal" id="checklistGrid"></div>
+  </div>
+</section>
+
+<hr class="rule">
+
+<section id="rubric" style="background:rgba(255,255,255,0.01)">
+  <div class="container">
+    <div class="reveal"><div class="section-label">Assessment</div><h2 class="section-title">Evaluation rubric</h2><p class="section-intro">Use to assess the quality of information evaluation in writing, discussion, or research.</p></div>
+    <div class="rubric-select reveal">
+      <button class="rubric-btn" onclick="selectRubric('s1',this)">Stage 1</button>
+      <button class="rubric-btn active" onclick="selectRubric('s3',this)">Stage 3</button>
+      <button class="rubric-btn" onclick="selectRubric('s5',this)">Stage 5</button>
+    </div>
+    <div class="rubric-overflow reveal"><table class="rubric-table"><thead><tr><th>Criterion</th><th>Beginning</th><th>Developing</th><th>Proficient</th><th>Excellent</th></tr></thead><tbody id="rubricBody"></tbody></table></div>
+  </div>
+</section>
+
+<hr class="rule">
+
+<section id="phrases">
+  <div class="container">
+    <div class="reveal"><div class="section-label">Language</div><h2 class="section-title">Useful phrases</h2><p class="section-intro" id="phraseSub">Phrases for evaluating sources, questioning evidence, and expressing appropriate doubt. Tap to copy.</p></div>
+    <div class="phrases-grid reveal" id="phrasesGrid"></div>
+  </div>
+</section>
+
+<hr class="rule">
+
+<section id="practice">
+  <div class="container">
+    <div class="reveal"><div class="section-label">Practice</div><h2 class="section-title">Activities &amp; timer</h2><p class="section-intro">Evaluative thinking sharpens through practice.</p></div>
+    <div class="timer-layout reveal">
+      <div>
+        <div class="section-label" style="margin-bottom:0.75rem">Timer</div>
+        <div class="timer-panel">
+          <svg class="arc-svg" width="100" height="100" viewBox="0 0 100 100"><circle class="arc-bg" cx="50" cy="50" r="44"/><circle class="arc-prog" id="arcProg" cx="50" cy="50" r="44" stroke-dasharray="276.46" stroke-dashoffset="0"/></svg>
+          <div class="timer-display" id="timerDisp">05:00</div>
+          <div class="timer-label-el" id="timerLbl">Ready</div>
+          <div class="timer-presets">
+            <button class="t-preset" onclick="setTimer(120,this)">2 min</button>
+            <button class="t-preset" onclick="setTimer(180,this)">3 min</button>
+            <button class="t-preset sel" onclick="setTimer(300,this)">5 min</button>
+            <button class="t-preset" onclick="setTimer(600,this)">10 min</button>
+            <button class="t-preset" onclick="setTimer(900,this)">15 min</button>
+          </div>
+          <div class="timer-btns">
+            <button class="t-btn t-start" id="timerStartBtn" onclick="timerToggle()">Start</button>
+            <button class="t-btn t-reset" onclick="timerReset()">Reset</button>
+          </div>
+        </div>
+      </div>
+      <div>
+        <div class="section-label" style="margin-bottom:0.75rem">Activities</div>
+        <div class="activities-grid" id="activitiesGrid"></div>
+      </div>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="container">
+    <div class="footer-brand">How to Evaluate Information</div>
+    <p>Judge sources, evidence, and claims with care · DSP English Hub · One framework, five reading levels</p>
+  </div>
+</footer>
+
+<div class="modal-overlay" id="modalOverlay" onclick="closeModal(event)"><div class="modal"><button class="modal-close" onclick="closeModal()">×</button><div id="modalInner"></div></div></div>
+<div class="toast" id="toast">Copied</div>
+
+<script>
+const HERO_DATA={1:{eyebrow:'Stage 1 · Truth Seeker · Grades 1–4',sub:'Some things are true. Some are false. Some are in between. Learning to tell the difference is one of the most important skills you can have.',quote:'Not all information deserves trust. Before you believe something, ask: who is saying this, and do they know?'},2:{eyebrow:'Stage 2 · Source Checker · Grades 5–7',sub:'Where does this information come from? Who wrote it? Why? When? These questions are the beginning of evaluation.',quote:'A piece of information is only as reliable as its source. Before you believe a claim, find out where it came from.'},3:{eyebrow:'Stage 3 · Claim Analyst · Grades 8–9',sub:'Is this claim supported by evidence? Is the evidence strong? Could there be another explanation? Could the source be biased?',quote:'Not all information deserves trust. Before you believe something, ask: who is saying this, why are they saying it, and what is their evidence?'},4:{eyebrow:'Stage 4 · Critical Evaluator · Grades 10–12',sub:'Evaluate the quality of reasoning, the strength of evidence, and the integrity of sources. Distinguish what is known from what is inferred.',quote:'The critical evaluator does not ask "is this true?" They ask "how could I know whether this is true, and what would change my mind?"'},5:{eyebrow:'Stage 5 · Independent Judge · Graduation+',sub:'Evaluate with intellectual rigour and intellectual humility. Know what you know, what you don\'t, and what cannot currently be known.',quote:'The independent judge holds claims lightly — not because they lack conviction, but because they know how hard truth is to reach and how easy it is to lose.'}};
+
+const FRAMEWORK=[
+  {sClass:'s1c',num:'Stage 01',badge:'Primary · Grades 1–4',name:'Truth Seeker',meta:'Ages 6–10',tags:['Is it true?','Who said it?','Asking an adult','Real vs made-up'],descs:{1:'Not everything you hear or read is true. This stage is about learning to ask the most basic question: is this actually true?',2:'The truth-seeking instinct begins here. Before anything else, a student must understand that information can be wrong.',3:'Stage 1 builds the foundational habit: questioning information rather than accepting it automatically.',4:'The willingness to question rather than accept is a Stage 1 habit that Stage 4 still depends on.',5:'Stage 1 curiosity — the instinct to ask "but is that true?" — is what Stage 5 intellectual humility preserves.'},focus:{1:'Some things are true and some are false. Ask a trusted adult when you\'re not sure.',2:'Real sources vs made-up ones. Checking with someone who knows.',3:'The habit of questioning information rather than accepting it.',4:'The foundation of all later evaluative thinking.',5:'Genuine curiosity about truth — the origin of all rigorous evaluation.'},success:{1:'You asked "is that true?" about something you heard.',2:'You found out where a piece of information came from.',3:'You identified a claim and found evidence to check it.',4:'Your evaluation of a claim was systematic, reasoned, and honest about limits.',5:'Your evaluation was both rigorous and humble — precise about what could be known.'},challenge:{1:'"Is that really true?" — ask it once today about something you hear.',2:'Find a piece of information online. Ask: who wrote this? Why?',3:'Take a claim from the news. Apply at least three evaluation criteria. Write a verdict.',4:'Evaluate a piece of contested information. Distinguish what is known, inferred, and unknown.',5:'Evaluate a complex claim on which expert opinion is genuinely divided. Write a verdict that is both precise and honest about the limits of your knowledge.'}},
+  {sClass:'s2c',num:'Stage 02',badge:'Upper Primary · Grades 5–7',name:'Source Checker',meta:'Ages 10–13',tags:['Author','Date','Website type','Fact vs opinion'],descs:{1:'At Stage 2, we learn to look at where information comes from before we decide whether to believe it.',2:'Every piece of information comes from somewhere. At this stage, you learn to check that source before you trust the information.',3:'Stage 2 introduces the habit of source interrogation — asking who, when, why before accepting what.',4:'Source literacy built at Stage 2 is the foundation on which Stage 4 analytical evaluation rests.',5:'The source-checking habits automatised at Stage 2 operate as background processing at Stage 5.'},focus:{1:'Who wrote this? When? Is it a reliable website or a random one?',2:'Checking the author, date, publication, and purpose of a source.',3:'Source credibility as a systematic inquiry.',4:'Source evaluation as part of a broader framework that includes evidence and reasoning.',5:'Automatised source evaluation — happening below the level of conscious attention.'},success:{1:'You found out who wrote something and when.',2:'You identified whether a source was trustworthy and explained why.',3:'You evaluated a source across multiple criteria and reached a reasoned verdict.',4:'Your source evaluation was systematic and integrated with your evaluation of the evidence and argument.',5:'Source evaluation is automatic — you no longer have to think about it as a separate process.'},challenge:{1:'Find something on a website. Ask: who made this website? Can I trust it?',2:'Compare the same news story from two different sources. Note every difference.',3:'Evaluate three sources on the same topic using a full source credibility framework.',4:'Trace a piece of information from a social media post back to its original source. Note what changed on the way.',5:'Evaluate the source ecosystem of a contested topic: map who is saying what, to whom, and with what incentive.'}},
+  {sClass:'s3c',num:'Stage 03',badge:'Lower Secondary · Grades 8–9',name:'Claim Analyst',meta:'Ages 13–15',tags:['Evidence quality','Bias','Corroboration','Logical fallacies'],descs:{1:'At Stage 3, we go beyond the source to the claim itself — is the evidence good enough to support it?',2:'Checking a source is not enough. At Stage 3, you learn to evaluate the quality of the evidence the source provides.',3:'Evaluate the claim, the evidence, the reasoning, and the perspective. Each layer reveals something the previous one concealed.',4:'Stage 3 analytical habits are the bridge to Stage 4 independent evaluation.',5:'Stage 3 systematic analysis becomes Stage 5 automatic pattern recognition.'},focus:{1:'Is the evidence strong? Are there other explanations? Is the source biased?',2:'Evidence quality, bias, and the difference between correlation and cause.',3:'Systematic claim analysis: claim → evidence → reasoning → bias → corroboration.',4:'Analytical rigour applied to complex, contested claims.',5:'Integrated evaluation — all criteria applied simultaneously, automatically.'},success:{1:'You identified a weak claim and explained what would make it stronger.',2:'You found bias in a source and explained how it affected the information.',3:'You produced a structured evaluation of a complex claim, covering evidence, reasoning, bias, and limits.',4:'Your evaluation was thorough enough to withstand scrutiny.',5:'Your evaluation was indistinguishable from that of an expert analyst.'},challenge:{1:'Find a claim online. Ask: what is the evidence? Is there enough?',2:'Find an example of a logical fallacy in a real piece of media. Name it and explain why it fails.',3:'Evaluate a news headline against the article beneath it. Do they match?',4:'Evaluate a policy position: examine the evidence on which it is based, the assumptions it makes, and the counter-evidence it ignores.',5:'Evaluate the epistemic quality of a public debate: who is using evidence well? Who is using rhetoric? Who is being intellectually honest?'}},
+  {sClass:'s4c',num:'Stage 04',badge:'Upper Secondary · Grades 10–12',name:'Critical Evaluator',meta:'Ages 15–18',tags:['Epistemic quality','Expert consensus','Propaganda analysis','Intellectual integrity'],descs:{1:'One day you will be able to evaluate complex, contested information with rigour and precision. Every earlier stage builds towards this.',2:'At Stage 4, you learn to evaluate not just information but the quality of the thinking that produced it.',3:'Stage 4 critical evaluation applies systematic intellectual rigour to the most complex and contested claims.',4:'Evaluate the quality of reasoning, the strength of evidence, and the integrity of sources — simultaneously, across complex, contested terrain.',5:'Stage 4 deliberate evaluation becomes Stage 5 instinctive judgment.'},focus:{1:'Complex claims require complex evaluation. This is the goal.',2:'The quality of reasoning and evidence, not just their presence.',3:'Intellectual integrity: evaluating as honestly as you can, including acknowledging limits.',4:'Systematic, multi-layered evaluation of complex, contested claims.',5:'The point at which critical evaluation becomes automatic good judgment.'},success:{1:'You evaluated a complex claim fairly and honestly, acknowledging what you didn\'t know.',2:'You distinguished between what the evidence shows and what has been concluded from it.',3:'Your evaluation was rigorous, fair, and honest about its own limits.',4:'Your evaluation could not be meaningfully improved by an expert.',5:'Your judgments are consistently sound — and you know their limits.'},challenge:{1:'Evaluate a claim on a topic you care about. Try to be fair to the evidence even if it doesn\'t support your view.',2:'Evaluate a piece of reporting on a scientific study. Does the headline match the study?',3:'Evaluate the epistemic quality of a textbook chapter on a contested topic.',4:'Produce a written evaluation of a contested policy question, distinguishing empirical claims from value claims.',5:'Evaluate your own evaluations: identify where your biases have affected your judgments.'}},
+  {sClass:'s5c',num:'Stage 05',badge:'Graduation · Beyond',name:'Independent Judge',meta:'Age 18+',tags:['Independent judgment','Intellectual humility','Epistemic responsibility','Systems thinking'],descs:{1:'This is the destination — the ability to evaluate any claim, on any topic, with rigour and intellectual honesty.',2:'Everything you practise now builds towards independent judgment — the ability to evaluate without relying on others to tell you what to think.',3:'All eight disciplines are now available automatically. The independent judge evaluates fluidly, precisely, and with genuine humility.',4:'The deliberate evaluation of Stage 4 has become the instinctive judgment of Stage 5.',5:'The independent judge holds claims lightly — not because they lack conviction, but because they understand how hard truth is to reach and how easy it is to lose.'},focus:{1:'This is the goal. Every evaluation skill you practise now builds towards this.',2:'Independence: the ability to reach your own reasoned verdict without being told what to think.',3:'Integration: all eight disciplines operating simultaneously, automatically, in service of truth.',4:'The gap between Stage 4 and Stage 5 is not knowledge — it is the automaticity of judgment.',5:'Intellectual humility as the final discipline: knowing what you don\'t know and saying so.'},success:{1:'You reached your own reasoned verdict on a contested question.',2:'You evaluated a complex claim fairly, without letting your existing beliefs determine your conclusion.',3:'Your evaluation was both rigorous and humble — precise about what could be known and honest about what couldn\'t.',4:'Your judgments are consistently sound and consistently honest about their limits.',5:'Others trust your evaluations — not because you tell them the answer, but because you show them how to think.'},challenge:{1:'Evaluate a question you have a strong prior view on. Try to reach the verdict the evidence supports, not the verdict you want.',2:'Evaluate a claim in your own field of expertise. Note where expertise helps and where it introduces bias.',3:'Evaluate a conspiracy theory — not to dismiss it, but to identify exactly where the evidential or logical failure occurs.',4:'Evaluate the quality of public discourse on a current contested issue. Where is the epistemic quality highest? Lowest?',5:'Write a personal evaluation framework — your own documented approach to how you judge information. Defend it.'}}
+];
+
+const RED_FLAGS={1:[{title:'Language red flags',colour:'var(--v-unreliable)',items:[{label:'ALL CAPS and exclamation marks!!!',text:'Real news doesn\'t usually shout. Dramatic formatting is often a sign that the content is trying to get a reaction rather than inform.'},{label:'Words like "shocking", "secret", "they don\'t want you to know"',text:'Designed to make you feel that you\'re accessing special hidden truth. Usually a sign that the source is not reliable.'},{label:'Too many emojis in a headline',text:'Credible sources maintain professional standards. Heavy use of emojis in news or information is a warning sign.'}]},{title:'Source red flags',colour:'var(--v-weak)',items:[{label:'No author named',text:'Trustworthy information usually has a named author who takes responsibility for its accuracy.'},{label:'Can\'t find the website anywhere else',text:'A website with no external links to or from it is unusual. Credible sources are usually part of a broader information ecosystem.'},{label:'The story is only on one site',text:'If an important story is true, other credible outlets will report it too. If only one site has it, be suspicious.'}]}],2:[{title:'Language red flags',colour:'var(--v-unreliable)',items:[{label:'Absolute language: "always", "never", "everyone knows"',text:'Real evidence rarely supports absolutes. Careful writers qualify their claims.'},{label:'Emotionally manipulative language',text:'Language designed to make you angry, afraid, or outraged is often designed to bypass your critical thinking.'},{label:'"Studies show…" with no study named',text:'A vague appeal to unnamed research is not evidence. Always ask: which study? By whom? Where is it?'}]},{title:'Source red flags',colour:'var(--v-weak)',items:[{label:'No date on the article',text:'Information may be outdated. A missing date is a reason to search for more recent sources.'},{label:'The website looks like a real news site but isn\'t',text:'Many misinformation sites deliberately mimic credible outlets. Check the URL carefully.'},{label:'The author\'s credentials don\'t match the topic',text:'Expertise is domain-specific. A nutritionist writing about vaccines requires more scrutiny.'}]},{title:'Evidence red flags',colour:'var(--v-moderate)',items:[{label:'Anecdotes presented as data',text:'One person\'s experience is not evidence of a general pattern. Look for systematic research, not stories.'},{label:'Correlation presented as cause',text:'"Ice cream sales rise when drowning rates rise" doesn\'t mean ice cream causes drowning. Both are caused by summer.'},{label:'Cherry-picked statistics',text:'A statistic can be technically true and deeply misleading. Ask what other numbers exist that aren\'t being shown.'}]}],3:[{title:'Reasoning red flags',colour:'var(--accent3)',items:[{label:'Ad hominem: attacking the person, not the argument',text:'Discrediting a person does not discredit their argument. The argument must be addressed on its own terms.'},{label:'False dichotomy: "either X or Y"',text:'Most complex issues have more than two options. "You\'re either with us or against us" is almost always false.'},{label:'Slippery slope: "if X, then inevitably Z"',text:'A chain of consequences must be argued, not assumed. Each link requires its own evidence.'},{label:'Appeal to authority: "Expert X says so"',text:'Authority is evidence, not proof. Experts can be wrong, biased, or speaking outside their domain.'},{label:'Straw man: misrepresenting a view to attack it',text:'Attacking a weaker version of an argument rather than the actual argument. Always ask: is this what they actually claim?'}]},{title:'Evidence red flags',colour:'var(--v-weak)',items:[{label:'Small sample sizes',text:'A study of 12 people cannot establish a general pattern. Sample size matters.'},{label:'No control group',text:'Without a comparison group, you can\'t know whether an intervention caused an effect.'},{label:'Pre-print or non-peer-reviewed research',text:'Research that hasn\'t been peer-reviewed hasn\'t been checked by other experts. Treat it with caution.'}]}],4:[{title:'Structural misinformation patterns',colour:'var(--accent4)',items:[{label:'Firehose of falsehood',text:'Overwhelming an audience with so many claims that checking all of them is impossible. Volume, not accuracy, is the strategy.'},{label:'Manufacturing doubt',text:'Funding research that casts doubt on established findings — without disproving them. Used historically in tobacco and fossil fuel industries.'},{label:'False balance',text:'Presenting fringe views alongside mainstream consensus as if they are equally credible.'},{label:'Laundering misinformation',text:'Starting a false claim in a disreputable source, then citing a reputable outlet that repeats it.'}]},{title:'Epistemic red flags',colour:'var(--v-moderate)',items:[{label:'Unfalsifiable claims',text:'A claim that cannot in principle be proven false is not a scientific claim.'},{label:'Moving goalposts',text:'Changing what would count as evidence after evidence has been presented.'},{label:'Motivated reasoning presented as analysis',text:'When the conclusion was decided before the analysis, the analysis is not trustworthy.'}]}],5:[{title:'Systemic information environment patterns',colour:'var(--accent5)',items:[{label:'Filter bubbles and algorithmic curation',text:'Platforms optimise for engagement, not accuracy. Your information environment may be systematically distorted toward what you already believe.'},{label:'The Gish Gallop',text:'Presenting an overwhelming number of weak arguments, each of which takes less time to state than to refute.'},{label:'Epistemic cowardice',text:'Deliberately vague or uncommitted statements designed to avoid intellectual accountability.'},{label:'Consensus laundering',text:'Creating the appearance of expert consensus through selective citation, while suppressing or ignoring the majority view.'}]}]};
+
+const EVAL_SOURCE_Q=[{q:'Is there a named, identifiable author?',y:2,n:-2,p:0},{q:'Is the author\'s expertise relevant to this claim?',y:2,n:-1,p:1},{q:'Is this a recognised, credible publication or organisation?',y:2,n:-2,p:0},{q:'Is the publication date recent enough to be relevant?',y:1,n:-1,p:0},{q:'Does the source have an apparent financial or ideological interest in this claim?',y:-2,n:2,p:-1}];
+const EVAL_EVIDENCE_Q=[{q:'Is specific evidence cited, rather than general claims?',y:2,n:-2,p:0},{q:'Can the evidence be independently verified?',y:2,n:-2,p:0},{q:'Does at least one other credible source corroborate this claim?',y:2,n:-1,p:0},{q:'Is the reasoning between evidence and conclusion valid?',y:2,n:-2,p:0},{q:'Does the source acknowledge uncertainty or limitations?',y:1,n:-1,p:0}];
+const EVAL_VERDICTS=[{min:14,label:'Strong',colour:'var(--v-strong)',summary:'This claim appears to be well-sourced and well-evidenced. It should still be checked against other credible sources before being relied upon.'},{min:6,label:'Moderate',colour:'var(--v-moderate)',summary:'This claim has some credible elements, but there are significant gaps. Seek corroboration before relying on it.'},{min:-2,label:'Weak',colour:'var(--v-weak)',summary:'This claim has notable source or evidence problems. Treat it with scepticism and look for more reliable sources.'},{min:-20,label:'Unreliable',colour:'var(--v-unreliable)',summary:'This claim fails multiple evaluation criteria. Do not rely on it without substantial independent corroboration.'}];
+
+const SOURCE_PROFILES={'Peer-reviewed journal':{criteria:[{title:'Credibility',body:'Peer review means other experts have checked the methodology and findings. This is the gold standard for empirical claims.',verdict:'strong'},{title:'Bias risk',body:'May have publication bias toward positive results. Funding sources can influence research questions and emphasis.',verdict:'moderate'},{title:'Accessibility',body:'Often technical and specialised. Misinterpretation by non-specialists is a genuine risk.',verdict:'moderate'},{title:'Timeliness',body:'Publication lag of months to years. New research may already complicate or contradict the findings.',verdict:'moderate'},{title:'Overall guidance',body:'High credibility for empirical claims. Always check: who funded it, how large was the sample, has it been replicated?',verdict:'strong'}]},'National newspaper':{criteria:[{title:'Credibility',body:'Established outlets have editorial standards and fact-checking processes. Quality varies significantly between publications.',verdict:'moderate'},{title:'Bias risk',body:'All news outlets have political and commercial pressures. Identify the outlet\'s known perspective before evaluating.',verdict:'weak'},{title:'Accuracy',body:'Journalism can accurately report facts while framing them in misleading ways. Distinguish what is reported from how it is framed.',verdict:'moderate'},{title:'Speed vs accuracy',body:'Breaking news is often inaccurate. Stories published hours after an event are more reliable than those published minutes after.',verdict:'weak'},{title:'Overall guidance',body:'Useful for events and developments. Check multiple outlets. Distinguish news from opinion. Verify key claims against primary sources.',verdict:'moderate'}]},'Wikipedia':{criteria:[{title:'Credibility',body:'Useful for general orientation on a topic. Not a citable source for academic work.',verdict:'moderate'},{title:'Accuracy',body:'Well-maintained articles on major topics are generally reliable. Contested, niche, or recent topics may be less reliable.',verdict:'moderate'},{title:'How to use it',body:'Use the references at the bottom of the article. Wikipedia is a gateway to sources, not a source itself.',verdict:'strong'},{title:'Bias risk',body:'Structural biases toward topics and perspectives that active editors care about.',verdict:'weak'},{title:'Overall guidance',body:'A starting point, not an endpoint. Read critically. Follow the references. Never cite it directly.',verdict:'moderate'}]},'Social media post':{criteria:[{title:'Credibility',body:'No editorial standards. Anyone can post anything. Even verified accounts share false information.',verdict:'caution'},{title:'Verification',body:'Any claim from social media must be independently verified before being relied upon. Full stop.',verdict:'caution'},{title:'Virality ≠ truth',body:'A post shared millions of times may still be false. Sharing is not a form of verification.',verdict:'caution'},{title:'Context stripping',body:'Images, videos, and quotes frequently circulate out of context. Always ask: what is the original source of this?',verdict:'caution'},{title:'Overall guidance',body:'Treat all social media as a lead to investigate, not a source to rely on. Find the original source. Verify independently.',verdict:'caution'}]},'Government report':{criteria:[{title:'Credibility',body:'Government bodies often produce high-quality data. The source of the data is more important than the report itself.',verdict:'moderate'},{title:'Bias risk',body:'Government reports are produced by governments. Policy priorities and political context shape what is emphasised.',verdict:'weak'},{title:'Data quality',body:'Raw data from national statistics bodies is generally reliable. Analysis by political bodies requires more scrutiny.',verdict:'moderate'},{title:'Methodology',body:'Well-produced government reports include their methodology. If you cannot see how a number was calculated, treat it with caution.',verdict:'moderate'},{title:'Overall guidance',body:'Distinguish data from analysis. Check the methodology. Identify what incentives the producing body has. Cross-check key figures.',verdict:'moderate'}]},'Think tank / NGO':{criteria:[{title:'Credibility',body:'Varies enormously. Some are academically rigorous; others are advocacy organisations that produce research to support predetermined conclusions.',verdict:'moderate'},{title:'Bias risk',body:'Identify the organisation\'s funding and political orientation before evaluating.',verdict:'weak'},{title:'Methodology',body:'Look for published methodology. Rigorous organisations explain how they reached their conclusions.',verdict:'moderate'},{title:'Independence',body:'Who funds this organisation? Funding can determine research questions, emphasis, and conclusions.',verdict:'weak'},{title:'Overall guidance',body:'Research the researcher. Find the funding. Read the methodology. Compare conclusions with those of organisations with different orientations.',verdict:'moderate'}]}};
+
+const SKILLS={credibility:{label:'Source Credibility',icon:'source',cards:[{title:'Is this source real?',bodies:['Ask: did a real person or organisation produce this?','Find out: who wrote it? What is the website? When was it written?','Evaluate the author\'s expertise, the publication\'s reputation, and the date.','Trace the source\'s funding, editorial standards, and track record.','Source evaluation is automatic and multi-layered — assessing credibility, independence, expertise, and incentive simultaneously.']},{title:'Authority and expertise',bodies:['Some people know more about some things than others.','Not everyone who writes about a topic is an expert in it.','Domain expertise matters: a doctor\'s view on medicine carries more weight than a celebrity\'s.','Distinguish credentials from reputation. Both matter, but differently.','Expert consensus is evidence, not proof. Know when consensus is genuine and when it is manufactured.']},{title:'Independence and conflict of interest',bodies:['Some information sources have something to gain from what they say.','Ask: does this source benefit from me believing this?','Identify funding sources. Research has a funder, and funders have interests.','Distinguish independent research from industry-funded research. Transparency matters.','Conflicts of interest do not invalidate information, but they are information that must be factored into your evaluation.']}]},evidence:{label:'Evidence Quality',icon:'evidence',cards:[{title:'What is the evidence?',bodies:['Evidence is information that supports a claim. Not all evidence is equal.','Look for specific examples, not just general claims.','Good evidence is specific, verifiable, and relevant to the claim being made.','Distinguish between types of evidence: anecdote, survey, experiment, systematic review.','At Stage 5, evidence evaluation includes assessing the entire body of evidence on a topic, not just what has been cited.']},{title:'How strong is it?',bodies:['One example is not proof of a pattern.','Check: how many people were studied? By whom? Under what conditions?','A correlation is not a cause. Two things happening together does not mean one caused the other.','The hierarchy of evidence: expert opinion → case study → survey → cohort study → randomised controlled trial → systematic review.','Assessing evidence strength includes understanding the replication crisis and the limits of any single study.']},{title:'Corroboration',bodies:['If it\'s true, other sources will confirm it.','Check: does another credible source say the same thing?','Use multiple sources on different sides of a question.','Lateral reading: checking what other sources say about your source, not just about the claim.','Corroboration means evaluating the whole evidence ecosystem — understanding which findings have been replicated, challenged, or superseded.']}]},bias:{label:'Bias & Perspective',icon:'bias',cards:[{title:'Everyone has a perspective',bodies:['No information comes from nowhere. Every source has a point of view.','Ask: what does this source want me to think?','Identify the political, commercial, or personal perspective a source may have.','Distinguish perspective from bias: all sources have perspective; bias occurs when perspective distorts presentation of evidence.','Evaluating bias includes understanding structural and systemic biases in information production — not just individual sources.']},{title:'How bias works',bodies:['Bias is often subtle. It operates through what is included and what is left out.','Loaded language, selective quotation, and framing are all forms of bias.','The same facts can be reported differently by sources with different perspectives. Read multiple accounts.','Confirmation bias: the tendency to accept information that confirms what you already believe. You have it. So does everyone.','Recognising your own biases in evaluation is as important as recognising bias in sources.']},{title:'Reading the frame',bodies:['Every news story has a frame — a way of presenting the event that emphasises some things and de-emphasises others.','Ask: what assumptions are built into the way this story is told?','What is the story not saying? Who is not being quoted?','Framing analysis: identify the dominant narrative and ask what would look different from a different vantage point.','Framing analysis is a systematic tool — applied to datasets, arguments, and institutions, not just individual articles.']}]},factopinion:{label:'Fact vs Opinion',icon:'factop',cards:[{title:'The difference',bodies:['A fact can be checked. An opinion is someone\'s view.','Some things are true or false. Some things are matters of judgement.','Learn to identify claim words: "is", "was", "will" vs "should", "better", "worse".','The distinction is real but often complicated. Value-laden descriptions mix fact and interpretation.','The fact/opinion distinction is applied with nuance — recognising that all factual reporting involves interpretive choices.']},{title:'When they get mixed',bodies:['Opinion often gets presented as fact. Watch for it.','Editorials and news articles are different. Know which you\'re reading.','Check: is this what happened, or is this someone\'s view of what happened?','Distinguish empirical claims (testable) from normative claims (about what should be).','The mixing of fact and opinion is itself an object of analysis — a rhetorical strategy with identifiable patterns.']},{title:'Informed opinion',bodies:['Not all opinion is equal. Informed opinion from an expert carries weight.','But expertise does not make opinion fact. Even experts disagree.','The question is not "is this a fact or opinion?" but "what kind of claim is this, and what would support it?"','Distinguish expert consensus (strong evidence) from expert opinion (informed judgement).','The evaluation of expert opinion includes understanding the sociology of knowledge — how expert communities form views.']}]},verification:{label:'Verification',icon:'verify',cards:[{title:'Check before you share',bodies:['Don\'t share something just because it sounds true or you want it to be true.','Before you repeat a claim, spend 30 seconds checking it.','Sharing false information makes you responsible for its spread.','Use established fact-checking organisations: Snopes, Full Fact, Reuters Fact Check, AFP Fact Check.','Verification includes understanding what cannot currently be verified — and saying so.']},{title:'Lateral reading',bodies:['Don\'t just read the source. Read about the source.','Open a new tab and ask: what do others say about this outlet?','Lateral reading is more efficient than deep reading for quick credibility checks.','Distinguish lateral reading (checking credibility) from deep reading (evaluating content). Both are needed.','Lateral reading is automatic — you evaluate source reputation and content simultaneously.']},{title:'Tracing claims to origin',bodies:['Find out where the story started.','Many claims begin in one place and are repeated, distorted, and amplified across sources.','The original source is usually more reliable than the tenth retelling.','Trace: claim → original publication → original data → methodology.','Source tracing is applied to the entire information landscape of a topic — mapping how narratives form and travel.']}]},logic:{label:'Logic & Reasoning',icon:'logic',cards:[{title:'Does the argument work?',bodies:['Even true premises can be combined to reach false conclusions.','Ask: does the evidence actually support the claim?','A valid argument follows logically from its premises, whether or not the premises are true.','Distinguish validity (logical structure) from soundness (true premises + valid structure). Both are needed.','Logical evaluation is applied to complex multi-stage arguments — identifying where the chain of reasoning fails.']},{title:'Common fallacies',bodies:['Ad hominem: attacking the person, not the argument.','Straw man: attacking a weaker version of an argument.','False dichotomy: presenting only two options when more exist.','Appeal to authority: citing expertise as proof rather than evidence.','Recognising fallacies in sophisticated disguises — where the logical error is embedded in apparently rigorous language.']},{title:'Necessary vs sufficient',bodies:['Some evidence supports a claim. That doesn\'t mean it proves it.','"This is consistent with X" is not the same as "this proves X".','Correlation is not causation. Ask what other explanations exist.','Necessary conditions vs sufficient conditions: what must be true for X, vs what, if true, guarantees X.','Distinguishing necessary from sufficient conditions is a standard tool of argument analysis.']}]},misinfo:{label:'Misinformation',icon:'misinfo',cards:[{title:'What misinformation is',bodies:['False or inaccurate information, regardless of whether it was shared intentionally.','Misinformation can spread from genuine error or deliberate deception.','Recognise the patterns: clickbait, fabricated quotes, manipulated images, out-of-context footage.','Distinguish misinformation (false), disinformation (deliberately false), and malinformation (true but used harmfully).','Understanding misinformation includes its systemic production and distribution — not just individual false claims.']},{title:'How propaganda works',bodies:['Propaganda uses emotional manipulation rather than evidence.','It works by exploiting existing fears, divisions, and desires.','Learn the techniques: scapegoating, false equivalence, appeal to emotion, repetition.','Propaganda is not only political. Commercial and institutional propaganda uses the same techniques.','Propaganda analysis is applied to information ecosystems — identifying how narratives are constructed, funded, and distributed.']},{title:'Inoculation',bodies:['Knowing how misinformation works makes you more resistant to it.','Once you\'ve seen a technique, you can recognise it.','The best defence against manipulation is understanding how manipulation works.','Prebunking: learning about misinformation techniques before encountering specific instances makes them less effective.','Inoculation includes helping others develop the same resistance — epistemic responsibility extends beyond personal practice.']}]},humility:{label:'Intellectual Humility',icon:'humility',cards:[{title:'What you don\'t know',bodies:['It\'s OK not to know. It\'s not OK to pretend you know when you don\'t.','Some questions don\'t have clear answers yet.','Being uncertain is not the same as being wrong — it is honest.','Distinguish degrees of confidence: I am certain, I think, I suspect, I don\'t know, I don\'t know enough to have a view.','Intellectual humility means publicly acknowledging uncertainty when it exists — even when that is socially or professionally costly.']},{title:'Changing your mind',bodies:['If new evidence changes the picture, change your view.','Changing your mind in response to evidence is not weakness — it is the point.','The goal is truth, not consistency.','Distinguish updating your view (rational) from capitulating under social pressure (not rational).','Intellectual humility includes the ability to say "I was wrong" — with precision about what you were wrong about and why.']},{title:'The limits of evaluation itself',bodies:['Even good evaluation can reach the wrong conclusion.','Our tools for evaluating information are imperfect.','Sometimes the honest verdict is: the evidence does not currently allow a confident conclusion.','Epistemic responsibility: being honest about the limits of your evaluation matters as much as doing the evaluation rigorously.','The independent judge knows not only what the evidence shows, but what it cannot show — and says so.']}]}};
+
+const CHECKLISTS={1:[{title:'Before you believe it',sub:'Three questions',items:['Who is saying this?','Do they know what they\'re talking about?','Can I check this with a trusted adult or source?']},{title:'Before you repeat it',sub:'Two checks',items:['Do I know this is true?','Have I checked it somewhere reliable?']}],2:[{title:'Source check',sub:'Who produced this?',items:['I know the name of the author or organisation.','The author has relevant knowledge or expertise.','I know when this was written.','The publication or website has a credible reputation.']},{title:'Basic evidence check',sub:'What supports this?',items:['Specific evidence is given, not just claims.','I can find at least one other credible source that says the same thing.','The claim is presented with appropriate qualification, not as absolute fact.']},{title:'Before sharing',sub:'One minute check',items:['I have checked who produced this.','I have found at least one corroborating source.','I am confident this is accurate enough to share.']}],3:[{title:'Source evaluation',sub:'Full source check',items:['Author identified and expertise verified.','Publication\'s credibility and editorial standards checked.','Funding sources and potential conflicts of interest identified.','Date verified as recent enough to be relevant.','Perspective or bias identified and noted.']},{title:'Evidence evaluation',sub:'Quality check',items:['Evidence is specific, not general.','Source of the evidence is identified.','Sample size and methodology are adequate.','Correlation is not being presented as causation.','At least two independent sources corroborate the main claim.']},{title:'Reasoning check',sub:'Logic check',items:['The conclusion follows from the evidence.','No obvious logical fallacies are present.','Alternative explanations have been considered.','Uncertainty is acknowledged where appropriate.']},{title:'Before using or sharing',sub:'Final check',items:['I can identify the original source.','I have verified the claim through lateral reading.','I am confident in the quality of the evidence.','I know the limits of what this source can tell me.']}],4:[{title:'Advanced source evaluation',sub:'Full credibility audit',items:['Author\'s expertise, institutional affiliation, and track record verified.','Publication\'s peer-review or editorial process assessed.','Funding sources identified and conflict of interest assessed.','Source\'s position within the broader information landscape understood.','Independence of the source from the claim\'s subject verified.']},{title:'Evidence quality audit',sub:'Methodological check',items:['Methodology is published and appropriate to the claim.','Sample size is sufficient.','Findings have been replicated independently.','Counter-evidence has been considered.','The body of evidence on this topic has been assessed.']},{title:'Argument integrity',sub:'Logical audit',items:['Claims are clearly distinguished from interpretations.','Facts are clearly distinguished from value judgments.','Logical fallacies are absent.','Uncertainty is acknowledged at appropriate points.','The strongest counter-argument has been engaged with honestly.']},{title:'Epistemic responsibility',sub:'Final integrity check',items:['My conclusion reflects the evidence, not my prior beliefs.','I have acknowledged what I don\'t know.','I have noted where expert opinion is genuinely divided.','I am confident this evaluation is honest.']}],5:[{title:'Systems-level evaluation',sub:'Epistemic ecosystem',items:['The information ecosystem around this topic has been mapped.','The major actors producing information on this topic have been identified and evaluated.','The funding and incentive structures behind the main narratives have been understood.','Structural biases in the production and distribution of information on this topic have been identified.']},{title:'Depth of knowledge',sub:'Expert-level audit',items:['The primary literature on this topic has been assessed.','The state of expert consensus has been established, and its quality assessed.','Where consensus is manufactured or contested, this has been identified.','The limits of what can currently be known have been established.']},{title:'Intellectual integrity',sub:'Personal epistemic audit',items:['My own biases in evaluating this topic have been identified and accounted for.','I have sought out the strongest versions of views I disagree with.','I have been honest about uncertainty where it exists.','My verdict accurately reflects the weight of evidence, not the strength of my priors.']}]};
+
+const RUBRICS={s1:[['Source awareness','Cannot identify a source','Names the source when prompted','Identifies source and states whether it seems reliable','Explains why a source is or is not trustworthy'],['Fact vs fiction','Cannot distinguish fact from fiction','Identifies obvious fiction','Distinguishes fact from opinion in familiar contexts','Consistently distinguishes fact from opinion, explaining the difference'],['Checking behaviour','Does not check information','Checks with prompting','Independently seeks verification','Consistently verifies before believing or sharing']],s3:[['Source evaluation','No systematic source evaluation','Some source criteria considered','Evaluates author, date, publication, and purpose','Full source credibility assessment with bias identification'],['Evidence quality','Does not evaluate evidence','Notes presence of evidence','Assesses evidence quality and relevance','Evaluates evidence type, strength, methodology, and corroboration'],['Bias recognition','No recognition of bias','Identifies obvious bias','Identifies bias and explains its effect on information','Analyses bias systematically; distinguishes perspective from distortion'],['Logical reasoning','No evaluation of argument structure','Notes some logical issues','Identifies main reasoning errors','Systematically evaluates logical validity; identifies fallacies precisely'],['Corroboration','Does not seek other sources','Finds one other source','Uses multiple sources; notes agreement and disagreement','Lateral reading; traces claims to origin; evaluates the evidence landscape'],['Intellectual humility','Presents conclusions as certain','Occasionally qualifies conclusions','Acknowledges uncertainty where appropriate','Explicitly notes limits; distinguishes what is known from what is inferred']],s5:[['Epistemic depth','Evaluates surface features only','Some methodological awareness','Evaluates methodology, funding, and replication','Full epistemic audit including knowledge ecosystem and structural biases'],['Independence of judgment','Follows authority without evaluation','Shows some independent assessment','Reaches own verdict from evidence','Demonstrates fully independent, evidence-based judgment'],['Handling contested terrain','Avoids or oversimplifies contested questions','Acknowledges disagreement','Engages honestly with genuine expert disagreement','Maps contested terrain; distinguishes manufactured from genuine uncertainty'],['Self-critical evaluation','No self-reflection on own biases','Some awareness of own perspective','Acknowledges own biases and attempts to correct for them','Demonstrates systematic self-scrutiny; identifies and accounts for own biases'],['Intellectual humility','Presents all conclusions as certain','Some qualification of claims','Regularly acknowledges uncertainty and limits','Precision about what is known, inferred, and unknowable; models epistemic responsibility'],['Overall judgment quality','Evaluations frequently mislead','Generally reliable in simple cases','Consistently reliable across complex terrain','Evaluations are trusted by others as a model of rigorous, honest analysis']]};
+
+const PHRASES={1:[{title:'Checking',phrases:['"Who told you that?"','"How do you know?"','"Is that really true?"','"Can we check that?"','"Let me look that up."']},{title:'Expressing uncertainty',phrases:['"I\'m not sure about that."','"I\'d need to check."','"I think so, but I\'m not certain."']}],2:[{title:'Evaluating sources',phrases:['"According to [source]…"','"This article was written by…"','"I found this on [site], which is…"','"This was published in [year], so…"']},{title:'Noting uncertainty',phrases:['"The source doesn\'t give evidence for this."','"I couldn\'t find another source that agrees."','"This might be opinion rather than fact."','"I\'d need to check this further."']}],3:[{title:'Source evaluation',phrases:['"The author\'s expertise in this area is…"','"This publication has a known perspective that…"','"The funding of this research comes from…, which may affect…"','"I can corroborate this claim using…"']},{title:'Evidence evaluation',phrases:['"The evidence cited is [strong/weak] because…"','"This correlation does not necessarily indicate causation."','"The sample size here is insufficient to generalise because…"','"A counter-study by [source] found…"']},{title:'Expressing calibrated confidence',phrases:['"The evidence strongly suggests that…"','"This is contested. Some sources argue… while others…"','"I cannot verify this claim, but…"','"The most reliable evidence available indicates…"','"This conclusion goes beyond what the evidence supports."']}],4:[{title:'Analytical evaluation',phrases:['"The methodology of this study is [strong/limited] because…"','"Expert consensus currently holds that… though this is contested by…"','"The logical structure of this argument fails at the point where…"','"This claim is empirically testable; the evidence currently shows…"']},{title:'Bias analysis',phrases:['"The framing of this report reflects…"','"Absent from this account is any reference to…"','"The funding structure creates an incentive to…"','"This represents a selection bias in that…"']},{title:'Intellectual humility',phrases:['"The evidence on this question is currently insufficient to draw a firm conclusion."','"Expert opinion is genuinely divided on this."','"I hold this view, but I acknowledge that…"','"What would change my mind on this is…"']}],5:[{title:'Epistemic precision',phrases:['"The body of evidence on this question, taken as a whole, suggests…"','"This is an area where manufactured uncertainty has been used to…"','"The epistemically responsible position here is…"','"Distinguishing what is known from what is inferred from what is assumed, I would say…"']},{title:'Systemic evaluation',phrases:['"The information ecosystem around this topic is characterised by…"','"The dominant narrative has been shaped primarily by… with the effect that…"','"The strongest version of the opposing view would argue… and I cannot fully refute this because…"','"My evaluation may be affected by my own position, in that…"']}]};
+
+const ACTIVITIES={1:[{type:'Checking',title:'True or False?',body:'Listen to five things said in a lesson today. For each one, decide: is this definitely true, probably true, or I\'m not sure?',tags:['Lesson long','Solo'],modal:'<ol><li>During your next lesson, pay attention to the information you receive.</li><li>For five pieces of information, ask yourself: how do I know this is true?</li><li>After the lesson, check one of the things you weren\'t sure about.</li></ol><p><strong>Note:</strong> The habit of asking "how do I know?" is more valuable than any individual answer.</p>'},{type:'Source finding',title:'Who Said That?',body:'Find an interesting fact. Work backwards: who discovered it? How do we know?',tags:['10 min','Solo'],modal:'<ol><li>Find a fact you find interesting — from a book, a lesson, or online.</li><li>Ask: who first discovered or established this?</li><li>Try to find the original source. Write it down.</li></ol><p><strong>Note:</strong> Almost everything we know came from somewhere. Finding that somewhere is the beginning of evaluation.</p>'}],2:[{type:'Source checking',title:'Same Story, Different Sources',body:'Find a news story. Read the same story on two different websites. Note every difference.',tags:['15 min','Solo'],modal:'<ol><li>Choose any current news story.</li><li>Find the same story on two different news websites.</li><li>Compare them: same facts? Same emphasis? Same language? Different conclusions?</li><li>Note which source you trust more, and why.</li></ol><p><strong>Note:</strong> The same event can be reported very differently. Both accounts can be factually accurate while creating very different impressions.</p>'},{type:'Verification',title:'The 60-Second Check',body:'Take any claim from social media. In 60 seconds, try to find out whether it\'s true.',tags:['1–2 min','Solo'],modal:'<ol><li>Find a claim shared on social media.</li><li>Set a timer for 60 seconds.</li><li>Open a new tab. Search for the claim plus "fact check".</li><li>What did you find? Could you verify or disprove it?</li></ol><p><strong>Note:</strong> Most misinformation can be checked in under two minutes. The barrier is habit, not time.</p>'}],3:[{type:'Claim analysis',title:'Headline vs Article',body:'Take a news headline. Read the full article. Does the headline accurately represent the story?',tags:['10 min','Solo'],modal:'<ol><li>Find a news headline that makes a strong claim.</li><li>Read the full article beneath it.</li><li>Answer: Does the headline accurately represent the article? Does the article accurately represent its sources?</li><li>Note any gap between headline and reality.</li></ol><p><strong>Note:</strong> Headlines are designed to attract attention, not to convey nuance. The gap between headline and article is often significant.</p>'},{type:'Bias identification',title:'Find the Frame',body:'Take one news story. Identify the frame: what is emphasised, what is excluded, whose voice is present?',tags:['15 min','Solo or pair'],modal:'<ol><li>Choose a news story on a contested topic.</li><li>Identify: whose perspective is centred? Who is quoted? Who is not quoted?</li><li>What is described as normal? What is described as deviant?</li><li>How would the story look if told from a different vantage point?</li></ol><p><strong>Note:</strong> Every story has a frame. Identifying it is not the same as dismissing the story — it is understanding it more completely.</p>'},{type:'Logical fallacy',title:'Fallacy Spotter',body:'Listen to any five-minute news segment or political speech. Count how many logical fallacies appear.',tags:['10 min','Solo'],modal:'<ol><li>Choose any news segment, political speech, or opinion piece.</li><li>Listen or read for these: ad hominem, straw man, false dichotomy, slippery slope, appeal to authority.</li><li>Count the instances. Note the exact language used.</li></ol><p><strong>Note:</strong> Once you can name a fallacy, you become more resistant to it.</p>'}],4:[{type:'Deep evaluation',title:'Trace a Claim to Origin',body:'Take a widely shared statistic. Trace it back to its original source. Note what changed on the journey.',tags:['20 min','Solo'],modal:'<ol><li>Find a frequently cited statistic on any topic.</li><li>Find the article that originally cited it. Then find the report. Then find the study.</li><li>Compare each step: did the number change? Was it qualified differently? Was context stripped away?</li><li>Note: is the final claim as strong as its original source supports?</li></ol><p><strong>Note:</strong> Most statistics travel a long way from their origin and change in transit.</p>'},{type:'Epistemic analysis',title:'Evaluate the Evaluator',body:'Find a fact-check on a contested topic. Evaluate the fact-checker\'s own methodology and potential biases.',tags:['20 min','Solo'],modal:'<ol><li>Find a fact-check article on any contested topic.</li><li>Evaluate the fact-checker: who runs the organisation? Who funds it? What is their stated methodology?</li><li>Assess: does the fact-check address the claim fairly? Is its own reasoning sound?</li><li>Note: fact-checkers can also have blind spots and biases.</li></ol>'},{type:'Self-assessment',title:'Bias Audit',body:'Take a position you hold strongly. Apply full evaluation criteria to the strongest evidence against it.',tags:['25 min','Solo'],modal:'<ol><li>Identify a claim you believe strongly.</li><li>Find the three strongest pieces of evidence against your position.</li><li>Evaluate them as fairly as you can.</li><li>Write an honest verdict: has the quality of counter-evidence changed your confidence level?</li></ol>'}],5:[{type:'Systems analysis',title:'Map an Information Ecosystem',body:'Choose a contested topic. Map who is producing information on it, how, for whom, and with what funding.',tags:['40 min','Solo or pair'],modal:'<ol><li>Choose a complex, contested topic.</li><li>Identify the major sources of information: academic, governmental, journalistic, advocacy, industry.</li><li>Map their funding, perspective, audience, and incentive structure.</li><li>Assess: where is the epistemic quality highest? Where is manufactured consensus or doubt being produced?</li></ol>'},{type:'Epistemic responsibility',title:'Evaluate Your Own Evaluation',body:'Revisit an evaluation you made six months ago. What would you change? Where were your biases?',tags:['30 min','Solo'],modal:'<ol><li>Find a position you reached through evaluation on a contested topic.</li><li>Evaluate it now with fresh eyes and (where possible) new evidence.</li><li>Identify: what did you get right? What did you miss? Where did your priors shape your conclusion?</li><li>Write an honest account of the difference between then and now.</li></ol>'},{type:'Mastery',title:'Teach the Framework',body:'Teach a younger student how to evaluate one piece of information using two or three criteria.',tags:['20 min','Pair'],modal:'<ol><li>Choose a Stage 1 or Stage 2 student.</li><li>Teach them how to evaluate one specific piece of information, using two or three criteria appropriate to their level.</li><li>After: reflect on what you had to simplify, what you chose to omit, and what the exercise revealed about your own understanding.</li></ol><p><strong>Note:</strong> You understand something fully only when you can teach it at the right level to someone who doesn\'t yet know it.</p>'}]};
+
+const SKILL_KEYS=['credibility','evidence','bias','factopinion','verification','logic','misinfo','humility'];
+const SKILL_COLOURS=['accent1','accent2','accent3','accent4','accent5','accent1','accent2','accent3'];
+const ICONS={source:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>`,evidence:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="11" cy="11" r="7"/><line x1="16.5" y1="16.5" x2="21" y2="21"/></svg>`,bias:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/></svg>`,factop:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>`,verify:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><polyline points="20,6 9,17 4,12"/></svg>`,logic:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="3" width="6" height="6" rx="1"/><rect x="16" y="3" width="6" height="6" rx="1"/><rect x="9" y="15" width="6" height="6" rx="1"/><line x1="5" y1="9" x2="5" y2="18"/><line x1="19" y1="9" x2="19" y2="18"/><line x1="5" y1="18" x2="12" y2="18"/><line x1="19" y1="18" x2="12" y2="18"/></svg>`,misinfo:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>`,humility:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>`};
+
+let currentStage=1,currentSkill='credibility',currentRubric='s3';
+const checkState={};
+let activeSourceType=null;
+
+function setStage(n){
+  currentStage=n;
+  document.querySelectorAll('.stage-btn').forEach(b=>b.classList.toggle('active',+b.dataset.s===n));
+  const d=HERO_DATA[n];
+  document.getElementById('heroEyebrow').textContent=d.eyebrow;
+  document.getElementById('heroSub').textContent=d.sub;
+  document.getElementById('principleQuote').textContent=d.quote;
+  renderFramework();renderRedFlags();renderSkillPanel(currentSkill);renderChecklists();renderPhrases();renderActivities();
+}
+
+function renderFramework(){
+  document.getElementById('stageCardList').innerHTML=FRAMEWORK.map((f,i)=>`
+    <div class="stage-item"><div class="stage-card ${f.sClass}" id="sc${i}" onclick="toggleCard(${i})">
+      <div class="stage-header"><span class="stage-num">${f.num}</span><span class="stage-badge">${f.badge}</span></div>
+      <div class="stage-title-el">${f.name}</div><div class="stage-meta">${f.meta}</div>
+      <div class="stage-desc">${f.descs[currentStage]}</div>
+      <div class="stage-tags">${f.tags.map(t=>`<span class="skill-tag">${t}</span>`).join('')}</div>
+      <div class="stage-expand">
+        <div class="expand-item"><h4>Focus</h4><p>${f.focus[currentStage]}</p></div>
+        <div class="expand-item"><h4>Success looks like</h4><p>${f.success[currentStage]}</p></div>
+        <div class="expand-item"><h4>Challenge</h4><p>${f.challenge[currentStage]}</p></div>
+      </div>
+    </div></div>`).join('');
+}
+function toggleCard(i){const card=document.getElementById('sc'+i),node=document.getElementById('sn'+i),a=card.classList.contains('active');card.classList.toggle('active',!a);node&&node.classList.toggle('lit',!a);}
+
+function renderRedFlags(){
+  const groups=RED_FLAGS[currentStage]||RED_FLAGS[3];
+  document.getElementById('redflagGrid').innerHTML=groups.map(g=>`
+    <div class="redflag-group">
+      <div class="redflag-group-title" style="color:${g.colour}">${g.title}</div>
+      <div class="redflag-list">${g.items.map(item=>`<div class="redflag-item"><div class="rf-icon" style="color:${g.colour}">▲</div><div class="rf-text"><strong>${item.label}</strong>${item.text}</div></div>`).join('')}</div>
+    </div>`).join('');
+}
+
+function renderEvaluator(){
+  function renderQ(id,qs,prefix){
+    document.getElementById(id).innerHTML=qs.map((q,i)=>`
+      <div class="eval-q-item"><span>${q.q}</span>
+        <div class="eval-q-check">
+          <label class="eval-radio yes"><input type="radio" name="${prefix}${i}" value="y" onchange="evalChange()"><div class="eval-radio-dot"></div><span class="eval-radio-lbl">Yes</span></label>
+          <label class="eval-radio partly"><input type="radio" name="${prefix}${i}" value="p" onchange="evalChange()"><div class="eval-radio-dot"></div><span class="eval-radio-lbl">Partly</span></label>
+          <label class="eval-radio no"><input type="radio" name="${prefix}${i}" value="n" onchange="evalChange()"><div class="eval-radio-dot"></div><span class="eval-radio-lbl">No</span></label>
+        </div>
+      </div>`).join('');
+  }
+  renderQ('evalSourceQ',EVAL_SOURCE_Q,'src');renderQ('evalEvidenceQ',EVAL_EVIDENCE_Q,'ev');
+}
+function evalChange(){
+  let score=0,answered=0;
+  EVAL_SOURCE_Q.forEach((q,i)=>{const v=document.querySelector(`input[name="src${i}"]:checked`);if(v){score+=q[v.value];answered++;}});
+  EVAL_EVIDENCE_Q.forEach((q,i)=>{const v=document.querySelector(`input[name="ev${i}"]:checked`);if(v){score+=q[v.value];answered++;}});
+  const total=EVAL_SOURCE_Q.length+EVAL_EVIDENCE_Q.length;
+  if(answered<total){document.getElementById('evalVerdict').textContent=`${answered} / ${total} answered`;document.getElementById('evalSummary').textContent='Complete all questions for your verdict.';document.getElementById('evalScoreFill').style.width=Math.round((answered/total)*100)+'%';document.getElementById('evalScoreFill').style.background='var(--border-bright)';return;}
+  const verdict=EVAL_VERDICTS.find(v=>score>=v.min)||EVAL_VERDICTS[EVAL_VERDICTS.length-1];
+  const maxS=EVAL_SOURCE_Q.reduce((a,q)=>a+q.y,0)+EVAL_EVIDENCE_Q.reduce((a,q)=>a+q.y,0);
+  const minS=EVAL_SOURCE_Q.reduce((a,q)=>a+q.n,0)+EVAL_EVIDENCE_Q.reduce((a,q)=>a+q.n,0);
+  const pct=Math.max(0,Math.min(100,Math.round(((score-minS)/(maxS-minS))*100)));
+  document.getElementById('evalResult').style.borderColor=verdict.colour;
+  document.getElementById('evalResultLabel').style.color=verdict.colour;
+  document.getElementById('evalVerdict').textContent=verdict.label;document.getElementById('evalVerdict').style.color=verdict.colour;
+  document.getElementById('evalSummary').textContent=verdict.summary;
+  document.getElementById('evalScoreFill').style.width=pct+'%';document.getElementById('evalScoreFill').style.background=verdict.colour;
+}
+function resetEvaluator(){
+  document.querySelectorAll('.eval-q-check input').forEach(i=>i.checked=false);
+  ['evalResult','evalResultLabel','evalVerdict'].forEach(id=>{document.getElementById(id).style.cssText='';});
+  document.getElementById('evalVerdict').textContent='Answer the questions above.';
+  document.getElementById('evalSummary').textContent='Work through the source and evidence criteria. Your verdict will appear here.';
+  document.getElementById('evalScoreFill').style.cssText='width:0%;background:var(--border)';
+}
+
+function renderSourceProfiler(){
+  const types=Object.keys(SOURCE_PROFILES);
+  document.getElementById('sourceTypeBar').innerHTML=types.map(t=>`<button class="source-type-btn${activeSourceType===t?' active':''}" onclick="selectSourceType('${t}')">${t}</button>`).join('');
+  document.getElementById('sourceProfiles').innerHTML=types.map(t=>`
+    <div class="source-profile${activeSourceType===t?' active':''}" id="sp-${t.replace(/[^a-z]/gi,'')}">
+      ${SOURCE_PROFILES[t].criteria.map(c=>`<div class="source-criterion"><div class="sc-name">${c.title}</div><div class="sc-body">${c.body}</div><span class="sc-verdict ${c.verdict}">${c.verdict}</span></div>`).join('')}
+    </div>`).join('');
+  if(!activeSourceType&&types.length)selectSourceType(types[0]);
+}
+function selectSourceType(t){
+  activeSourceType=t;
+  document.querySelectorAll('.source-type-btn').forEach(b=>b.classList.toggle('active',b.textContent===t));
+  document.querySelectorAll('.source-profile').forEach(p=>p.classList.remove('active'));
+  const el=document.getElementById('sp-'+t.replace(/[^a-z]/gi,''));if(el)el.classList.add('active');
+}
+
+function renderSkillPanel(key){
+  currentSkill=key;const data=SKILLS[key];const si=currentStage-1;
+  const colIdx=SKILL_KEYS.indexOf(key);const colVar=`var(--${SKILL_COLOURS[colIdx]})`;
+  let html=`<div class="skill-card-grid">`;
+  data.cards.forEach(card=>{
+    const dots=[1,2,3,4,5].map(d=>`<div class="prog-dot${d<=currentStage?' on':''}"></div>`).join('');
+    html+=`<div class="skill-card" style="--sc-card:${colVar}">${ICONS[data.icon]||''}<div class="skill-card-stage" style="color:${colVar}">Stage ${currentStage} · ${data.label}</div><h3>${card.title}</h3><p>${card.bodies[si]}</p><div class="skill-progression">${dots}</div></div>`;
+  });
+  html+=`</div>`;
+  const container=document.getElementById('skillPanels');
+  let existing=document.getElementById('sp-skill-'+key);
+  if(!existing){const div=document.createElement('div');div.className='skill-panel';div.id='sp-skill-'+key;container.appendChild(div);existing=div;}
+  existing.innerHTML=html;
+  container.querySelectorAll('.skill-panel').forEach(p=>p.classList.remove('active'));existing.classList.add('active');
+}
+function switchSkill(key,btn){document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));btn.classList.add('active');renderSkillPanel(key);}
+
+function renderChecklists(){
+  const lists=CHECKLISTS[currentStage];
+  document.getElementById('checklistGrid').innerHTML=lists.map((cl,ci)=>{
+    const total=cl.items.length,done=cl.items.filter((_,ii)=>checkState[`${currentStage}-${ci}-${ii}`]).length;
+    return `<div class="checklist-card"><h3>${cl.title}</h3><div class="checklist-subtitle">${cl.sub}</div>
+      ${cl.items.map((item,ii)=>`<div class="checklist-item${checkState[`${currentStage}-${ci}-${ii}`]?' checked':''}" onclick="toggleCheck(this,${currentStage},${ci},${ii})"><div class="check-box">✓</div><div class="check-text">${item}</div></div>`).join('')}
+      <div class="checklist-progress"><div class="progress-bar"><div class="progress-fill" id="pf-${ci}" style="width:${Math.round((done/total)*100)}%"></div></div><div class="progress-label" id="pl-${ci}">${done} / ${total}</div></div>
+    </div>`;
+  }).join('');
+}
+function toggleCheck(el,stage,ci,ii){
+  const key=`${stage}-${ci}-${ii}`;checkState[key]=el.classList.toggle('checked');
+  const lists=CHECKLISTS[stage];const total=lists[ci].items.length;const done=lists[ci].items.filter((_,x)=>checkState[`${stage}-${ci}-${x}`]).length;
+  const pf=document.getElementById('pf-'+ci),pl=document.getElementById('pl-'+ci);
+  if(pf)pf.style.width=Math.round((done/total)*100)+'%';if(pl)pl.textContent=`${done} / ${total}`;
+}
+
+function selectRubric(key,btn){
+  document.querySelectorAll('.rubric-btn').forEach(b=>b.classList.remove('active'));btn.classList.add('active');
+  document.getElementById('rubricBody').innerHTML=RUBRICS[key].map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('');
+}
+
+function renderPhrases(){
+  document.getElementById('phrasesGrid').innerHTML=PHRASES[currentStage].map(g=>`
+    <div class="phrase-group"><h3>${g.title}</h3>
+      ${g.phrases.map(p=>`<div class="phrase-item" onclick="copyPhrase(this,'${p.replace(/'/g,"\\'")}')"><div class="phrase-text">${p}</div><div class="phrase-copy">copy</div></div>`).join('')}
+    </div>`).join('');
+}
+function copyPhrase(el,text){
+  const clean=text.replace(/^"|"$/g,'');
+  navigator.clipboard.writeText(clean).then(()=>{el.classList.add('copied');el.querySelector('.phrase-copy').textContent='✓';showToast('Copied');setTimeout(()=>{el.classList.remove('copied');el.querySelector('.phrase-copy').textContent='copy';},2000);});
+}
+
+function renderActivities(){
+  document.getElementById('activitiesGrid').innerHTML=ACTIVITIES[currentStage].map((a,i)=>`
+    <div class="activity-card" onclick="openModal(${currentStage},${i})">
+      <div class="activity-type">${a.type}</div><h3>${a.title}</h3><p>${a.body}</p>
+      <div class="activity-meta">${a.tags.map(t=>`<span class="activity-tag">${t}</span>`).join('')}</div>
+    </div>`).join('');
+}
+function openModal(stage,idx){
+  const a=ACTIVITIES[stage][idx];
+  document.getElementById('modalInner').innerHTML=`<div class="modal-eyebrow">${a.type}</div><h2>${a.title}</h2><div class="modal-body">${a.modal}</div>`;
+  document.getElementById('modalOverlay').classList.add('open');
+}
+function closeModal(e){if(!e||e.target===document.getElementById('modalOverlay'))document.getElementById('modalOverlay').classList.remove('open');}
+
+let timerDuration=300,timerRemaining=300,timerInterval=null,timerRunning=false;
+const CIRCUM=2*Math.PI*44;
+function setTimer(s,btn){if(timerRunning)return;document.querySelectorAll('.t-preset').forEach(b=>b.classList.remove('sel'));btn.classList.add('sel');timerDuration=s;timerRemaining=s;updateTimerDisplay();updateArc(1);}
+function timerToggle(){if(timerRunning){clearInterval(timerInterval);timerRunning=false;document.getElementById('timerStartBtn').textContent='Resume';document.getElementById('timerLbl').textContent='Paused';}else{if(timerRemaining<=0){timerReset();return;}timerRunning=true;document.getElementById('timerStartBtn').textContent='Pause';document.getElementById('timerLbl').textContent='Running';timerInterval=setInterval(()=>{timerRemaining--;updateTimerDisplay();updateArc(timerRemaining/timerDuration);if(timerRemaining<=0){clearInterval(timerInterval);timerRunning=false;document.getElementById('timerStartBtn').textContent='Start';document.getElementById('timerLbl').textContent='Done';}},1000);}}
+function timerReset(){clearInterval(timerInterval);timerRunning=false;timerRemaining=timerDuration;updateTimerDisplay();updateArc(1);document.getElementById('timerStartBtn').textContent='Start';document.getElementById('timerLbl').textContent='Ready';}
+function updateTimerDisplay(){const m=Math.floor(timerRemaining/60),s=timerRemaining%60;document.getElementById('timerDisp').textContent=`${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;}
+function updateArc(ratio){document.getElementById('arcProg').style.strokeDashoffset=CIRCUM*(1-ratio);}
+
+function showToast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2000);}
+
+(function(){const c=document.getElementById('canvas-bg'),ctx=c.getContext('2d');let stars=[];
+function resize(){c.width=innerWidth;c.height=innerHeight;stars=Array.from({length:Math.floor(c.width*c.height/6000)},()=>({x:Math.random()*c.width,y:Math.random()*c.height,r:Math.random()*1.1+0.1,a:Math.random(),sp:0.002+Math.random()*0.003,ph:Math.random()*Math.PI*2}));}
+function draw(t){ctx.clearRect(0,0,c.width,c.height);stars.forEach(s=>{const a=s.a*(0.4+0.6*Math.sin(t*0.001*(s.sp*500)+s.ph));ctx.beginPath();ctx.arc(s.x,s.y,s.r,0,Math.PI*2);ctx.fillStyle=`rgba(200,210,230,${a})`;ctx.fill();});requestAnimationFrame(draw);}
+window.addEventListener('resize',resize);resize();requestAnimationFrame(draw);})();
+
+const ro=new IntersectionObserver(entries=>entries.forEach(e=>{if(e.isIntersecting){e.target.classList.add('visible');ro.unobserve(e.target);}}),{threshold:0.06});
+document.querySelectorAll('.reveal').forEach(el=>ro.observe(el));
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal();});
+
+setStage(1);
+renderSourceProfiler();
+renderEvaluator();
+selectRubric('s3',document.querySelector('.rubric-btn.active'));
+updateTimerDisplay();
+updateArc(1);
+</script>
+</body>
+</html>
